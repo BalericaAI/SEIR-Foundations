@@ -1,0 +1,52 @@
+# .gitignore
+# Gate 05 — Terraform Project Structure and HCL
+# Gate 15 — Git, Configuration Management and Drift (additional entries)
+#
+# COMMIT:   versions.tf, provider.tf, backend.tf, variables.tf, locals.tf
+#           vpc.tf, subnets.tf, routing.tf, security_groups.tf, ec2.tf, outputs.tf
+#           bootstrap_state.sh, generate_backend_policy.py, check_gate*.py
+#           terraform.tfvars.example, .gitignore, .terraform.lock.hcl
+#
+# DO NOT COMMIT: terraform.tfvars, backend.hcl, state files, saved plans,
+#                credentials, private keys, .terraform/ directory
+
+# Terraform working directory (regenerable via init)
+.terraform/
+
+# State files — never commit authoritative state
+*.tfstate
+*.tfstate.*
+
+# Saved plans — may contain sensitive values
+*.tfplan
+*.tfplan.json
+
+# Personal inputs — keep in approved private storage
+*.tfvars
+*.tfvars.json
+*.auto.tfvars
+*.auto.tfvars.json
+
+# Generated backend configuration
+backend.hcl
+*.tfbackend
+
+# Credentials and keys
+.env
+*.pem
+*.key
+
+# Bootstrap Python virtual environment
+.bootstrap-venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Exceptions — these MUST be committed
+!terraform.tfvars.example
+!.terraform.lock.hcl

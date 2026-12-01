@@ -1,0 +1,39 @@
+# terraform.tfvars.example
+# Gate 05 — Terraform Project Structure and HCL
+# Gate 06 — Variables, Types, Validation and Locals
+#
+# Copy this file to terraform.tfvars and replace EVERY placeholder:
+#
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# terraform.tfvars is excluded from Git (.gitignore). Never commit it.
+# Keep it in approved private storage with your private key.
+
+aws_region          = "us-east-1"
+expected_account_id = "REPLACE-ME"       # Your 12-digit AWS training account ID
+project_name        = "balerica"
+student_name        = "Chewbacca"        # Your name or identifier tag
+environment         = "lab"
+network_prefix      = "10.20"            # First two IPv4 octets of the VPC CIDR
+
+# Three availability zones (positional — index 0 matches subnet number index 0)
+availability_zones = ["us-east-1a", "us-east-1b", "us-east-1c"]
+
+# Subnet third octets — all nine must be unique
+public_subnet_numbers   = [1, 2, 3]
+private1_subnet_numbers = [11, 12, 13]
+private2_subnet_numbers = [21, 22, 23]
+
+# EC2 configuration
+instance_type    = "t3.micro"
+balerica_ami_id  = "ami-REPLACE-ME"      # YOUR personal AMI from Gate 04 (ami-xxxxxxxxxxxxxxxxx)
+key_name         = "REPLACE-ME"          # Existing EC2 key pair name in us-east-1
+application_port = 8000
+
+# Your actual public IPv4 /32 — obtain from an approved IP-check service.
+# Do not use 203.0.113.x (documentation range) or 0.0.0.0/0.
+allowed_client_cidr = "203.0.113.10/32"  # REPLACE-ME
+
+# S3 remote state backend (bucket name = PREFIX-ACCOUNT-REGION)
+state_bucket_prefix = "seir-balerica-tfstate"
+state_key           = "module1/lab4a/terraform.tfstate"
