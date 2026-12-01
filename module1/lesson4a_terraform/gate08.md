@@ -70,8 +70,8 @@ Use Bash on Linux, macOS, WSL or CloudShell with the prerequisites installed. Us
 ```bash
 python3 -m venv .bootstrap-venv
 source .bootstrap-venv/bin/activate
-python -m pip install 'python-hcl2>=7,<8'
-python -c 'import hcl2; print("HCL parser ready")'
+python3 -m pip install 'python-hcl2>=7,<8'
+python3 -c 'import hcl2; print("HCL parser ready")'
 ```
 
 This is a lab dependency range, not a fully reproducible production dependency lock. Enterprise teams should use reviewed, pinned packages and hashes. Add `.bootstrap-venv/` to `.gitignore`. Never `source terraform.tfvars` or parse arbitrary HCL with shell evaluation.
@@ -87,7 +87,7 @@ umask 077
 export AWS_PAGER=""
 trap 'echo "Bootstrap stopped. Inspect any partially created bucket; do not delete it." >&2' ERR
 
-for cmd in aws python terraform; do
+for cmd in aws python3 terraform; do
   command -v "$cmd" >/dev/null || { echo "Missing $cmd" >&2; exit 1; }
 done
 [[ -f terraform.tfvars && -f backend.tf ]] || { echo "Wrong project directory" >&2; exit 1; }
@@ -103,7 +103,7 @@ if compgen -G '*.auto.tfvars' >/dev/null || compgen -G '*.auto.tfvars.json' >/de
   echo "Unexpected variable file; stop" >&2; exit 1
 fi
 
-values=$(python - <<'PY'
+values=$(python3 - <<'PY'
 import hcl2, re
 with open('terraform.tfvars', encoding='utf-8') as f:
     d = hcl2.load(f)
@@ -143,7 +143,7 @@ aws s3api put-bucket-encryption --bucket "$BUCKET" --expected-bucket-owner "$ACC
   --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
 aws s3api put-bucket-versioning --bucket "$BUCKET" --expected-bucket-owner "$ACCOUNT" --region "$REGION" \
   --versioning-configuration Status=Enabled
-policy=$(python - "$BUCKET" <<'PY'
+policy=$(python3 - "$BUCKET" <<'PY'
 import json, sys
 arn = 'arn:aws:s3:::' + sys.argv[1]
 print(json.dumps({'Version':'2012-10-17','Statement':[{

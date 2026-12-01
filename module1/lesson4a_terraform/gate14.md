@@ -19,7 +19,7 @@ A successful Terraform apply is not proof of a working application. Validate AWS
 
 ## 3. Workstation preflight
 
-Run in `lesson4_terraform` using the same authorized credentials and backend as Gate 12. Compare STS account to `expected_account_id` in tfvars. Stop on mismatch. Do not switch workspaces or initialize another backend to fix an error.
+Run in `lesson4a_terraform` using the same authorized credentials and backend as Gate 12. Compare STS account to `expected_account_id` in tfvars. Stop on mismatch. Do not switch workspaces or initialize another backend to fix an error.
 
 ```bash
 aws sts get-caller-identity

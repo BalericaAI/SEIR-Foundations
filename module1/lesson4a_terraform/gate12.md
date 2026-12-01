@@ -37,7 +37,7 @@ Broad IPv4 egress is a deliberate introductory lab choice, not a production leas
 
 ## 4. Preflight — verify identity and state
 
-From the existing `lesson4_terraform` directory:
+From the existing `lesson4a_terraform` directory:
 
 ```bash
 aws sts get-caller-identity

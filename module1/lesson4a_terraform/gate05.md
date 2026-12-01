@@ -30,7 +30,7 @@ The application belongs in Public A. The AMI supplies the software; the subnet d
 ## 4. Final project layout
 
 ```text
-lesson4_terraform/
+lesson4a_terraform/
 ├── versions.tf
 ├── provider.tf
 ├── backend.tf
@@ -72,8 +72,8 @@ Do not create empty placeholder resource files just to make the directory look c
 Use a Bash-compatible terminal (CloudShell, Linux, macOS or WSL). Start in your approved course repository. Check `pwd` and `git status`. If the project already exists, inspect it; never overwrite existing work.
 
 ```bash
-mkdir -p module1/lesson4_terraform
-cd module1/lesson4_terraform
+mkdir -p module1/lesson4a_terraform
+cd module1/lesson4a_terraform
 pwd
 ls -la
 ```
