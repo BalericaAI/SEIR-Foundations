@@ -51,7 +51,7 @@ Do not execute every command in this table. It is a reference, not a script. Nev
 
 ## 3. Preflight — establish the correct context
 
-From the existing `lesson4_terraform` directory:
+From the existing `lesson4a_terraform` directory:
 
 ```bash
 pwd

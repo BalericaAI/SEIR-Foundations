@@ -1,0 +1,17 @@
+# .gitignore — gate06-variable-check
+# Gate 06 — Variables, Types, Validation and Locals
+
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+backend.hcl
+.env
+*.pem
+crash.log
+crash.*.log
+
+!terraform.tfvars.example
+!.terraform.lock.hcl

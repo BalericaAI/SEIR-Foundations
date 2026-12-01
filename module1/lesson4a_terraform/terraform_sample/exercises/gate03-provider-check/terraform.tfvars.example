@@ -1,0 +1,10 @@
+# terraform.tfvars.example
+# Gate 03 — Terraform Installation and AWS Authentication
+#
+# Copy to terraform.tfvars and replace REPLACE-ME values:
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# terraform.tfvars is ignored by Git — keep it private.
+
+aws_region          = "us-east-1"
+expected_account_id = "REPLACE-ME"   # Your 12-digit authorized training account ID

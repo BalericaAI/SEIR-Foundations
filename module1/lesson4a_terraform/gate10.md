@@ -44,7 +44,7 @@ Public is an intended tier designation, not yet a routing property. Even with au
 
 ## 3. Preflight: verify identity and backend
 
-Use the application root `module1/lesson4_terraform`, not the Gate 09 demonstration directory. Use the approved deployment identity, not the bootstrap administrator. The following commands assume Bash, AWS CLI, Terraform and the Gate 08 Python HCL parser environment. Activate that environment first if necessary.
+Use the application root `module1/lesson4a_terraform`, not the Gate 09 demonstration directory. Use the approved deployment identity, not the bootstrap administrator. The following commands assume Bash, AWS CLI, Terraform and the Gate 08 Python HCL parser environment. Activate that environment first if necessary.
 
 ```bash
 pwd

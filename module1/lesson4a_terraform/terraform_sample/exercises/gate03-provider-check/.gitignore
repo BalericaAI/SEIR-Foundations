@@ -1,0 +1,17 @@
+# .gitignore — gate03-provider-check
+# Gate 03 — Terraform Installation and AWS Authentication
+
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+backend.hcl
+.env
+*.pem
+crash.log
+crash.*.log
+
+!terraform.tfvars.example
+!.terraform.lock.hcl

@@ -62,7 +62,7 @@ We retain the main table and explicitly associate every lab subnet with its tier
 
 ## 5. Preflight — protect Gate 10
 
-Use Bash and the existing application root `module1/lesson4_terraform`. Use the approved deployment identity, not the bootstrap administrator or Gate 09 demonstration directory.
+Use Bash and the existing application root `module1/lesson4a_terraform`. Use the approved deployment identity, not the bootstrap administrator or Gate 09 demonstration directory.
 
 ```bash
 pwd

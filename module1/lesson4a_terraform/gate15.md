@@ -20,7 +20,7 @@ Drift is an out-of-band difference between managed infrastructure and its record
 
 ## 3. Preflight
 
-Use the existing `module1/lesson4_terraform` directory and Bash-compatible shell. Do not create a new backend. Confirm the account against `expected_account_id` in your private tfvars, the backend against Gate 08, and the default workspace. Use the same authorized credentials as Gate 12. Stop if anything differs.
+Use the existing `module1/lesson4a_terraform` directory and Bash-compatible shell. Do not create a new backend. Confirm the account against `expected_account_id` in your private tfvars, the backend against Gate 08, and the default workspace. Use the same authorized credentials as Gate 12. Stop if anything differs.
 
 ```bash
 pwd

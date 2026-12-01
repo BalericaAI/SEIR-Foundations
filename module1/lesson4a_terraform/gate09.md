@@ -66,7 +66,7 @@ Workspace must be `default`. Inspect `backend.hcl` locally; confirm `encrypt = t
 ```bash
 set -euo pipefail
 export AWS_PAGER=""
-VALUES=$(python - <<'PY'
+VALUES=$(python3 - <<'PY'
 import hcl2, re
 with open('terraform.tfvars') as f: v = hcl2.load(f)
 with open('backend.hcl') as f: b = hcl2.load(f)
@@ -131,8 +131,8 @@ with Path('backend-runtime-policy.json').open('x') as f:
 
 ```bash
 umask 077
-python generate_backend_policy.py
-python -m json.tool backend-runtime-policy.json
+python3 generate_backend_policy.py
+python3 -m json.tool backend-runtime-policy.json
 ```
 
 The exclusive file creation refuses to overwrite an existing policy. Review it rather than deleting it to retry. Ignore the generated account-specific JSON in Git; commit the generator. This is an identity policy, not a bucket policy. Do not replace the Gate 08 TLS bucket policy with it.
@@ -180,7 +180,7 @@ From the verified application shell:
 ```bash
 DEMO=$(mktemp -d "${TMPDIR:-/tmp}/seir-gate09.XXXXXXXX")
 export DEMO
-python - <<'PY'
+python3 - <<'PY'
 import hcl2, json, os
 from pathlib import Path
 with open('backend.hcl') as f: b=hcl2.load(f)
