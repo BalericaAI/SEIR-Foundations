@@ -24,6 +24,30 @@ Before starting Gate 01:
 - An authorized personal AWS training account in us-east-1.
 - Basic familiarity with IP addressing and CIDR notation. See `../lesson4_vpc/RFC_1918_Explanation.md` and the Lab 4 homework for a refresher.
 - Git installed and a personal student repository or branch assigned by the instructor.
+- Run the following script: 
+
+
+**For Windows users:** You should run Git Bash as an administrator. 
+
+Run this command: 
+```bash
+curl https://raw.githubusercontent.com/aaron-dm-mcdonald/class8-notes/refs/heads/main/terraform/terraform-basics/assets/check.sh | bash
+```
+
+If you get a revocation error, run this instead:
+```bash
+curl --ssl-no-revoke https://raw.githubusercontent.com/aaron-dm-mcdonald/class8-notes/refs/heads/main/terraform/terraform-basics/assets/check.sh | bash
+```
+
+### What the script does
+
+The script checks the following: 
+- AWS CLI installed, configured and authenticated 
+- Terraform binary is installed and up to date
+- TheoWAF folder present at `~/Documents/TheoWAF/class8/SEIR_Foundations/AWS/Terraform`
+- Creates a .gitignore file
+
+It will create the TheoWAF folder structure if needed and will download a .gitignore file configured for Terraform projects.
 
 ---
 
