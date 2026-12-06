@@ -1,0 +1,32 @@
+name: seir-m3-lab03
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: seir_lab03
+      POSTGRES_USER: seir_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seir_app -d seir_lab03"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://seir_app:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/seir_lab03
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+    security_opt: [no-new-privileges:true]
+networks:
+  backend:
+volumes:
+  pgdata:
