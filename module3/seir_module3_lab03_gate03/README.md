@@ -6,7 +6,7 @@
 ### Learning objectives
 
 1. Explain the distinction between FastAPI liveness, COBOL readiness and PostgreSQL readiness.
-2. Test simultaneous transfers in opposite directions using PostgreSQL `FOR UPDATE` row locks.
+2. Test simultaneous transfers in opposite directions using PostgreSQL `FOR NO KEY UPDATE` row locks (see the Gate 01 README for why plain `FOR UPDATE` deadlocks against the foreign-key `KEY SHARE` locks taken by the transfers insert).
 3. Prove that 12 requests with one UUID create only one transfer; conflicting retries return 409.
 4. Prove that insufficient-funds rejection rolls back the transfer insert.
 5. Demonstrate persistent account state through a local database interruption and restoration.
@@ -17,7 +17,7 @@
 
 Existing Gate 02 application: `app/`, `cobol/`, `db/`, `Dockerfile`, `infra/gate02.yaml`, `scripts/deploy.sh`, `scripts/migrate.sh`, `scripts/verify_aws.sh`, `scripts/cleanup_aws.sh`.
 
-Gate 03 extensions: `scripts/gate03_stress.py`, `scripts/gate03_audit.sql`, `scripts/gate03_audit_local.sh`, `scripts/gate03_outage_local.sh`, `scripts/gate03_rds_reboot.sh`, `tests/test_gate03_contract.py`, `INCIDENT_REPORT_TEMPLATE.md`, `INSTRUCTOR.md`.
+Gate 03 extensions: `scripts/gate03_stress.py`, `scripts/gate03_audit.sql`, `scripts/gate03_audit_local.sh`, `scripts/gate03_outage_local.sh`, `scripts/gate03_rds_reboot.sh`, `tests/test_gate03_contract.py`, `INCIDENT_REPORT_TEMPLATE.md`.
 
 ### Gate 03-A — Preflight (local only, no AWS costs)
 
