@@ -152,7 +152,7 @@ docker compose down -v
 
 1. Insert one `transfers` row using a unique `transfer_id` idempotency key.
 2. On replay, verify that the payload matches the original; return the recorded outcome without altering balances.
-3. Lock both account rows in ascending ID order using `SELECT ... FOR UPDATE`.
+3. Lock both account rows in ascending ID order using `SELECT ... FOR NO KEY UPDATE`. (`FOR UPDATE` would deadlock here: the `transfers` insert in step 1 already holds foreign-key `KEY SHARE` locks on both account rows, and two concurrent transfers upgrading those shared locks to `FOR UPDATE` wait on each other. `NO KEY UPDATE` is compatible with `KEY SHARE` and still serializes the balance updates.)
 4. Reject insufficient funds without committing a transfer record.
 5. Debit and credit balances **inside one database transaction**.
 6. Insert two balancing `ledger_entries`; any exception rolls everything back.

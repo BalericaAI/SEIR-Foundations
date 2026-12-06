@@ -112,10 +112,15 @@ def post_transfer(req: TransferRequest):
                     return {"transfer_id": str(req.transfer_id), "status": "POSTED",
                             "replayed": True, "amount": req.amount}
 
-                # Lock in consistent ID order to avoid cross-transfer deadlocks.
+                # Lock in consistent ID order so lock waits form a queue, and use
+                # FOR NO KEY UPDATE: the transfers INSERT above already holds FK
+                # KEY SHARE locks on both account rows, and two concurrent
+                # transfers upgrading those shared locks to FOR UPDATE deadlock.
+                # NO KEY UPDATE is compatible with KEY SHARE and still serializes
+                # the balance updates.
                 ids = sorted([req.from_account, req.to_account])
                 rows = db.execute(
-                    "SELECT account_id, balance_cents FROM accounts WHERE account_id = ANY(%s) ORDER BY account_id FOR UPDATE",
+                    "SELECT account_id, balance_cents FROM accounts WHERE account_id = ANY(%s) ORDER BY account_id FOR NO KEY UPDATE",
                     (ids,),
                 ).fetchall()
                 if len(rows) != 2:
