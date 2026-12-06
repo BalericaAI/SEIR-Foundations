@@ -1,0 +1,5 @@
+fastapi==0.128.2
+uvicorn==0.40.0
+pydantic==2.12.5
+psycopg[binary]==3.2.9
+langgraph==1.0.5
