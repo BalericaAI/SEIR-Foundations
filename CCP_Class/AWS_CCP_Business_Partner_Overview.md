@@ -1,5 +1,4 @@
-# AWS Cloud Practitioner (CCP) — Business Partner Overview
-
+# AWS Cloud Practitioner (CCP) 
 **Project:** Balerica AWS Cloud Practitioner Video Course  
 **Version:** 1.0 — December 6, 2026  
 **Format:** Self-paced, prerecorded online video course  
