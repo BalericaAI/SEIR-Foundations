@@ -13,7 +13,7 @@ from typing import Annotated
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
-app = FastAPI(title="SEIR Module 3 Lab 02", version="1.0.0")
+app = FastAPI(title="SEIR Module 3 Lab 03", version="1.0.0")
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger("seir.lab02")
 BINARY = os.getenv("COBOL_BIN", "/usr/local/bin/finance")
