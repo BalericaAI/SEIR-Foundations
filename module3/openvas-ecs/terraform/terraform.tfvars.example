@@ -1,0 +1,17 @@
+aws_region = "us-east-1"
+vpc_id     = "vpc-0123456789abcdef0"
+subnet_ids = ["subnet-0aaa...", "subnet-0bbb..."] # private, with NAT
+
+scan_targets = [
+  "10.10.0.0/16",
+  "10.20.0.0/16",
+]
+scan_exclude_hosts = []
+
+# 02:00 Central on the 1st of each month
+schedule_expression = "cron(0 2 1 * ? *)"
+schedule_timezone   = "America/Chicago"
+
+# Pin once you've validated a version:
+# greenbone_image_tag = "stable"
+runner_image_tag = "1.0.0"

@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+# scanctl - operate the OpenVAS ECS scanner from the command line.
+#
+# Reads everything it needs from `terraform output`, so run it from anywhere
+# with TF_DIR pointing at the terraform/ directory (defaults to ./terraform
+# next to this script).
+#
+# Requires: aws CLI v2, jq, terraform; docker for `build`;
+#           session-manager-plugin for `exec` / `gvm`.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TF_DIR="${TF_DIR:-$SCRIPT_DIR/terraform}"
+
+die() { echo "error: $*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "'$1' is required"; }
+
+load_outputs() {
+  need terraform; need jq; need aws
+  local out
+  out="$(terraform -chdir="$TF_DIR" output -json)" || die "terraform output failed in $TF_DIR"
+  REGION=$(jq -r .region.value <<<"$out")
+  CLUSTER=$(jq -r .cluster_name.value <<<"$out")
+  CP=$(jq -r .capacity_provider.value <<<"$out")
+  FAMILY=$(jq -r .task_definition_family.value <<<"$out")
+  SUBNETS=$(jq -r '.subnet_ids.value | join(",")' <<<"$out")
+  SG=$(jq -r .scanner_security_group_id.value <<<"$out")
+  BUCKET=$(jq -r .report_bucket.value <<<"$out")
+  LOG_GROUP=$(jq -r .log_group.value <<<"$out")
+  REPO=$(jq -r .runner_repository_url.value <<<"$out")
+  TAG=$(jq -r .runner_image_tag.value <<<"$out")
+  export AWS_REGION="$REGION"
+}
+
+latest_task() {
+  aws ecs list-tasks --cluster "$CLUSTER" --family "$FAMILY" \
+    --query 'taskArns[0]' --output text | grep -v '^None$' || true
+}
+
+resolve_task() {
+  local t="${1:-}"
+  [[ -n "$t" ]] || t="$(latest_task)"
+  [[ -n "$t" ]] || die "no running scan task"
+  echo "$t"
+}
+
+usage() {
+  cat <<'EOF'
+Usage: scanctl <command> [args]
+
+  build                     Build the runner image (linux/amd64) and push it to ECR
+  run [TARGET ...]          Start a scan now. Targets override the configured list
+                              e.g. scanctl run 10.10.5.0/24 10.10.9.17
+  status [TASK]             Show running scan tasks, or details for one
+  logs [-f] [CONTAINER]     Tail logs (default container: runner)
+  exec [TASK]               Interactive shell in the runner container (ECS Exec)
+  gvm '<gmp-xml>' [TASK]    Run a raw GMP command against gvmd via gvm-cli
+                              e.g. scanctl gvm '<get_tasks/>'
+  stop [TASK]               Stop a running scan task (no report is exported)
+  reports [YYYY/MM]         List report runs in S3
+  fetch RUN_PATH [DIR]      Download a run, e.g. scanctl fetch reports/2026/12/20261201T080000Z
+  schedule on|off           Enable or disable the recurring schedule
+EOF
+}
+
+cmd_build() {
+  need docker
+  local registry="${REPO%%/*}"
+  aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+  docker build --platform linux/amd64 -t "$REPO:$TAG" "$SCRIPT_DIR/runner"
+  docker push "$REPO:$TAG"
+  echo "pushed $REPO:$TAG"
+}
+
+cmd_run() {
+  local overrides='{}'
+  if (( $# > 0 )); then
+    local targets
+    targets="$(IFS=,; echo "$*")"
+    overrides=$(jq -cn --arg t "$targets" --arg n "adhoc" \
+      '{containerOverrides:[{name:"runner",environment:[{name:"TARGETS",value:$t},{name:"SCAN_NAME",value:$n}]}]}')
+    echo "targets override: $targets"
+  fi
+
+  local arn
+  arn=$(aws ecs run-task \
+    --cluster "$CLUSTER" \
+    --task-definition "$FAMILY" \
+    --capacity-provider-strategy "capacityProvider=$CP,weight=1,base=1" \
+    --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SG],assignPublicIp=DISABLED}" \
+    --enable-execute-command \
+    --propagate-tags TASK_DEFINITION \
+    --overrides "$overrides" \
+    --query 'tasks[0].taskArn' --output text)
+  [[ "$arn" != "None" && -n "$arn" ]] || die "run-task returned no task (check 'aws ecs run-task' failures)"
+  echo "started $arn"
+  echo "an instance is being launched; expect a few minutes in PROVISIONING, then 1-3h of feed loading before scanning starts."
+  echo "follow along: scanctl logs -f"
+}
+
+cmd_status() {
+  if [[ -n "${1:-}" ]]; then
+    aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$1" \
+      --query 'tasks[0].{status:lastStatus,desired:desiredStatus,started:startedAt,stopped:stoppedReason,containers:containers[].{name:name,status:lastStatus,exit:exitCode}}' \
+      --output table
+    return
+  fi
+  local tasks
+  tasks=$(aws ecs list-tasks --cluster "$CLUSTER" --family "$FAMILY" --query 'taskArns' --output text)
+  if [[ -z "$tasks" || "$tasks" == "None" ]]; then
+    echo "no running scan tasks"
+    return
+  fi
+  # shellcheck disable=SC2086
+  aws ecs describe-tasks --cluster "$CLUSTER" --tasks $tasks \
+    --query 'tasks[].{task:taskArn,status:lastStatus,started:startedAt}' --output table
+}
+
+cmd_logs() {
+  local follow=() container="runner"
+  for a in "$@"; do
+    case "$a" in
+      -f|--follow) follow=(--follow) ;;
+      *) container="$a" ;;
+    esac
+  done
+  aws logs tail "$LOG_GROUP" --log-stream-name-prefix "$container/" --since 24h --format short "${follow[@]}"
+}
+
+cmd_exec() {
+  local task; task="$(resolve_task "${1:-}")"
+  aws ecs execute-command --cluster "$CLUSTER" --task "$task" --container runner \
+    --interactive --command "/bin/sh"
+}
+
+cmd_gvm() {
+  [[ -n "${1:-}" ]] || die "usage: scanctl gvm '<get_tasks/>' [TASK]"
+  local xml="$1" task; task="$(resolve_task "${2:-}")"
+  # gvm-cli reads credentials from flags; GMP stays on the task-local socket.
+  aws ecs execute-command --cluster "$CLUSTER" --task "$task" --container runner \
+    --interactive \
+    --command "sh -c 'gvm-cli --gmp-username \"\$GVM_USERNAME\" --gmp-password \"\$GVM_PASSWORD\" socket --socketpath \"\$GVMD_SOCKET\" --pretty --xml \"$xml\"'"
+}
+
+cmd_stop() {
+  local task; task="$(resolve_task "${1:-}")"
+  aws ecs stop-task --cluster "$CLUSTER" --task "$task" --reason "stopped via scanctl" \
+    --query 'task.lastStatus' --output text
+}
+
+cmd_reports() {
+  local p="reports/${1:-}"
+  aws s3 ls "s3://$BUCKET/${p%/}/" --recursive | grep 'summary.json$' | awk '{print $1, $2, $4}' \
+    | sed 's#/summary.json$##' || echo "no reports yet"
+}
+
+cmd_fetch() {
+  [[ -n "${1:-}" ]] || die "usage: scanctl fetch reports/YYYY/MM/RUN_ID [DIR]"
+  local run="${1%/}" dir="${2:-./$(basename "$1")}"
+  aws s3 cp "s3://$BUCKET/$run/" "$dir/" --recursive
+  if [[ -f "$dir/summary.json" ]]; then
+    jq '{status, targets, result_count, results_by_threat, hosts_with_results}' "$dir/summary.json"
+  fi
+}
+
+cmd_schedule() {
+  case "${1:-}" in
+    on)  terraform -chdir="$TF_DIR" apply -var schedule_enabled=true ;;
+    off) terraform -chdir="$TF_DIR" apply -var schedule_enabled=false ;;
+    *)   die "usage: scanctl schedule on|off" ;;
+  esac
+}
+
+main() {
+  local sub="${1:-}"; shift || true
+  case "$sub" in
+    ""|-h|--help|help) usage; exit 0 ;;
+  esac
+  load_outputs
+  case "$sub" in
+    build)    cmd_build "$@" ;;
+    run)      cmd_run "$@" ;;
+    status)   cmd_status "$@" ;;
+    logs)     cmd_logs "$@" ;;
+    exec)     cmd_exec "$@" ;;
+    gvm)      cmd_gvm "$@" ;;
+    stop)     cmd_stop "$@" ;;
+    reports)  cmd_reports "$@" ;;
+    fetch)    cmd_fetch "$@" ;;
+    schedule) cmd_schedule "$@" ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+main "$@"
