@@ -45,7 +45,46 @@ This week you will:
 
 ---
 
-## 2. Folder structure (required)
+## 2. The big picture
+
+You aren't learning Terraform to pass a homework check. Companies pay DevOps engineers to turn infrastructure into **code that a team can review, repeat, and recover**. This week is step one, and it's worth more than it looks.
+
+### 2.1 What this week is worth to a company
+
+| What you did this week | What the company gets | How it sounds in an interview |
+|------------------------|-----------------------|-------------------------------|
+| Made your machine pass the prerequisite check | A **known-good toolchain** — no "it works on my machine," and no half a day lost to setup on a new engineer's first day | "I check my tooling and credentials before I touch infrastructure." |
+| Built a VPC from `.tf` files instead of clicks | The **same network every time**, from code anyone on the team can read and review | "Our network is defined in code, so it's rebuilt the same way every time." |
+| Read `terraform plan` before typing `yes` | **Fewer outages** — every change is visible before it happens | "Nothing reaches AWS without me reading the plan first." |
+| Kept state out of your public repo | **No leaked account data**, and one source of truth for what Terraform manages | "State never goes in Git. It's sensitive, and it's the map of what we own." |
+| Finished every outstanding Week 7 item | A **reliable teammate**. Unfinished tickets block other people; late-but-done work unblocks them | "When I own a ticket, it gets finished." |
+
+### 2.2 Talk about it like a 99th-percentile engineer
+
+❌ "I installed Terraform and made a VPC."
+
+✅ "I set up and verified a Terraform toolchain against my AWS account, then built a VPC from code in `eu-west-1`. I reviewed the plan before applying, confirmed the result in both `terraform state` and the console, and kept the state file out of version control. Next I'd move that state to a remote backend, so a team could work on it safely."
+
+That answer shows **verification** (checked the toolchain and the result twice), **safety** (read the plan, protected state), and **what comes next** (remote state — next class).
+
+### 2.3 Where this goes at work
+
+1. An engineer's machine (or a pipeline runner) has a verified Terraform and AWS toolchain. ← **you are here**
+2. The infrastructure is written as `.tf` files in a Git repo. ← **you are here**
+3. A pull request shows `terraform plan`, and a teammate reviews it.
+4. A pipeline runs `terraform apply`, using **remote state** shared by the team. ← **next class**
+
+### 2.4 Watch
+
+| Watch | Length | Why |
+|-------|--------|-----|
+| TechWorld with Nana — [If I would start DevOps from 0: How would I start and what would I learn](https://youtu.be/Cpy20DnIDTI) | under 30 min | Where **infrastructure as code** sits on the road to a DevOps job, and what comes after it |
+
+**Think about:** a new engineer joins your team tomorrow. Which is faster for them — reading `1-VPC.tf`, or clicking through the console to figure out how the VPC was built?
+
+---
+
+## 3. Folder structure (required)
 
 Same repo and format as previous weeks — see [Aaron's example HW Repo](https://github.com/aaron-dm-mcdonald/seir-foundations-homework). Your `lesson4_vpc/` folder must now be **complete**, BAM files included, and you add a new `lesson4a_terraform/` folder.
 
@@ -78,8 +117,8 @@ seir-foundations-homework/
     │       ├── BAM_7.6.jpg
     │       └── BAM_7.7.jpg
     └── lesson4a_terraform/                          (Week 8 — new)
-        ├── README.md                                (your evidence tables — Section 6)
-        ├── lesson4a_notes.md                        (Section 5.5, plus a BAM section if you do extra credit)
+        ├── README.md                                (your evidence tables — Section 7)
+        ├── lesson4a_notes.md                        (Section 6.5, plus a BAM section if you do extra credit)
         └── screenshots/
             ├── tf_prereq_check.jpg
             ├── tf_apply.jpg
@@ -93,7 +132,7 @@ Use these file names exactly — they are how your work gets checked.
 
 ---
 
-## 3. Required — Finish ALL of Week 7, including every BAM
+## 4. Required — Finish ALL of Week 7, including every BAM
 
 The [Week 7 homework](https://github.com/BalericaAI/SEIR-Foundations/blob/main/module1/lesson4_vpc/homework/lab4.0_wk7_homework.md) is part of this week's work. Its **required** sections and its **Be A Man** items (**BAM_7.1–7.7**) are **all required now**. Follow the Week 7 posting for the steps and screenshot rules — they haven't changed — with these updates:
 
@@ -119,7 +158,7 @@ Use the Week 7 **Definition of done** (Section 11) as your checklist. Every box 
 
 ---
 
-## 4. Required — Terraform prerequisite check
+## 5. Required — Terraform prerequisite check
 
 **Submission:** `tf_prereq_check.jpg`
 
@@ -140,7 +179,9 @@ If you get a **revocation error**, run this instead:
 curl --ssl-no-revoke https://raw.githubusercontent.com/aaron-dm-mcdonald/class8-notes/refs/heads/main/terraform/terraform-basics/assets/check.sh | bash
 ```
 
-### 4.1 If a check fails
+📖 **Docs:** [Install Terraform](https://developer.hashicorp.com/terraform/install) · [AWS provider — authentication and configuration](https://registry.terraform.io/providers/hashicorp/aws/latest/docs)
+
+### 5.1 If a check fails
 
 Don't guess and don't skip it. Go back to the **class 8 install document** and work through it until your machine is configured correctly, then run the script again.
 
@@ -153,7 +194,7 @@ Don't guess and don't skip it. Go back to the **class 8 install document** and w
 | `ERROR: 'aws sts get-caller-identity' failed` | Your AWS credentials are wrong or expired — install document, `aws configure` section |
 | `ERROR: 'terraform --version' failed` | Class 8 install document — install Terraform (Chocolatey on Windows, Homebrew on Mac) |
 
-### 4.2 What the screenshot must show
+### 5.2 What the screenshot must show
 
 1. The output of `whoami && date`
 2. **Every** section of the script passing: `AWS CLI is installed`, `AWS CLI is configured`, `AWS authentication successful`, `Terraform is installed` with its version, the **TheoWAF** directory, and `Successfully downloaded .gitignore`
@@ -163,9 +204,9 @@ Don't guess and don't skip it. Go back to the **class 8 install document** and w
 
 ---
 
-## 5. Required — Rebuild the class Terraform lab (files 0 and 1 only)
+## 6. Required — Rebuild the class Terraform lab (files 0 and 1 only)
 
-**Submissions:** `tf_apply.jpg`, `tf_vpc_console.jpg`, the **Section 5.4** evidence table, and the **Section 5.5** notes
+**Submissions:** `tf_apply.jpg`, `tf_vpc_console.jpg`, the **Section 6.4** evidence table, and the **Section 6.5** notes
 
 A successful lab means **Terraform deployed a resource in your own AWS account.** You build exactly what class built — no more:
 
@@ -174,7 +215,11 @@ A successful lab means **Terraform deployed a resource in your own AWS account.*
 | [`0-Auth.tf`](https://github.com/BalericaAI/tf_demo/blob/main/class5/0-Auth.tf) | Tells Terraform to use the **AWS provider** (version `~> 3.0`) in **`eu-west-1`** (Ireland) |
 | [`1-VPC.tf`](https://github.com/BalericaAI/tf_demo/blob/main/class5/1-VPC.tf) | Creates **one VPC**, `aws_vpc.app1`, with CIDR **`10.32.0.0/16`** and tags `Name = app1`, `Service = application1`, `Owner = Chewbacca`, `Planet = Mustafar` |
 
-### 5.1 Set up the folder — only two files
+📖 **Docs:** [AWS provider overview](https://registry.terraform.io/providers/hashicorp/aws/latest/docs) (what `0-Auth.tf` configures) · [`aws_vpc`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc) (what `1-VPC.tf` builds)
+
+> ⚠️ **Version note:** `0-Auth.tf` pins the AWS provider to **`~> 3.0`**, but the registry opens on the **latest** version. Use the registry's **version dropdown** to read the docs for the version `terraform init` installed.
+
+### 6.1 Set up the folder — only two files
 
 Terraform reads **every** `.tf` file in the folder it runs in. The `class5` repo folder holds many later files (subnets, NAT, load balancer…), so copying the whole folder would make Terraform try to build all of them.
 
@@ -185,7 +230,9 @@ Terraform reads **every** `.tf` file in the folder it runs in. The `class5` repo
 ✅ `ls` in your `class5` folder shows `0-Auth.tf` and `1-VPC.tf` (plus Terraform's own files after `init`).  
 ❌ `ls` shows `2-Subnets.tf`, `3-IGW.tf`, `A-backend.tf`, or anything else.
 
-### 5.2 Run the build
+### 6.2 Run the build
+
+📖 **Docs:** [`terraform init`](https://developer.hashicorp.com/terraform/cli/commands/init) · [`terraform fmt`](https://developer.hashicorp.com/terraform/cli/commands/fmt) · [`terraform validate`](https://developer.hashicorp.com/terraform/cli/commands/validate) · [`terraform plan`](https://developer.hashicorp.com/terraform/cli/commands/plan) · [`terraform apply`](https://developer.hashicorp.com/terraform/cli/commands/apply) · [`terraform state list`](https://developer.hashicorp.com/terraform/cli/commands/state/list) · [`terraform state show`](https://developer.hashicorp.com/terraform/cli/commands/state/show)
 
 From inside your `class5` folder:
 
@@ -207,7 +254,7 @@ terraform state show aws_vpc.app1
 
 > ⚠️ **Do not run `terraform destroy` on this folder, and do not delete `terraform.tfstate`.** Next class continues this exact VPC and state. An empty VPC has **no hourly charge**.
 
-### 5.3 What the screenshots must show
+### 6.3 What the screenshots must show
 
 | Screenshot | It must show |
 |------------|--------------|
@@ -221,9 +268,9 @@ Long output? Use two terminal windows or scroll — but every item above must be
 | The VPC ID in `tf_apply.jpg` doesn't match the VPC ID in `tf_vpc_console.jpg` | Those screenshots do not count |
 | The console screenshot isn't in **`eu-west-1`**, or the VPC isn't `10.32.0.0/16` | That screenshot does not count |
 | `terraform state list` shows more than `aws_vpc.app1` | Partial credit at most — you built more than the lab |
-| The VPC was created by clicking in the console, not by Terraform | No credit for Section 5 |
+| The VPC was created by clicking in the console, not by Terraform | No credit for Section 6 |
 
-### 5.4 Evidence table (put this in your `lesson4a_terraform/README.md`)
+### 6.4 Evidence table (put this in your `lesson4a_terraform/README.md`)
 
 | Date (local) | Time zone | Region | VPC ID | CIDR | Terraform version | AWS provider version | `apply` result | Screenshots |
 |--------------|-----------|--------|--------|------|-------------------|----------------------|----------------|-------------|
@@ -231,7 +278,7 @@ Long output? Use two terminal windows or scroll — but every item above must be
 
 (The row is an example — replace it with your real values. Your **Terraform version** comes from `terraform version`. Your **AWS provider version** is the one `terraform init` printed when it installed `hashicorp/aws`. It's also in the `.terraform.lock.hcl` file.)
 
-### 5.5 Notes — `lesson4a_notes.md`
+### 6.5 Notes — `lesson4a_notes.md`
 
 Start the file with a section called **What Terraform did**. In **at least 5 sentences**, in your own words, explain:
 
@@ -247,15 +294,15 @@ Then add two short lists: **Mistakes I made** and **Commands I now know by heart
 
 ---
 
-## 6. Evidence table (put this in your `lesson4a_terraform/README.md`)
+## 7. Evidence table (put this in your `lesson4a_terraform/README.md`)
 
 | Item | File | Done? |
 |------|------|-------|
-| Week 7 — everything, including BAM_7.1–7.7 | `../lesson4_vpc/` (every file in Section 2) | Yes / No |
+| Week 7 — everything, including BAM_7.1–7.7 | `../lesson4_vpc/` (every file in Section 3) | Yes / No |
 | Terraform prerequisite check — every check passing | `screenshots/tf_prereq_check.jpg` | Yes / No |
 | Terraform build — apply, state list, state show | `screenshots/tf_apply.jpg` | Yes / No |
 | VPC `app1` in the console, `eu-west-1` | `screenshots/tf_vpc_console.jpg` | Yes / No |
-| Terraform build evidence table (Section 5.4) | in this README | Yes / No |
+| Terraform build evidence table (Section 6.4) | in this README | Yes / No |
 | Notes: What Terraform did | `lesson4a_notes.md` | Yes / No |
 
 Under the table, add:
@@ -266,9 +313,9 @@ Under the table, add:
 
 ---
 
-## 7. Deep dive (no submission)
+## 8. Deep dive (no submission)
 
-Nothing to turn in for this section. These are for students who want to go further — and for anyone who wants next class to feel easy.
+Nothing to turn in for this section. **BAM work assumes you've watched or read at least half of the deep-dive content.** These are for students who want to go further — and for anyone who wants next class to feel easy.
 
 ### Topic 1 — What Terraform is and how it works
 
@@ -276,6 +323,8 @@ Nothing to turn in for this section. These are for students who want to go furth
 |------|-------|
 | [HashiCorp: What is Terraform?](https://developer.hashicorp.com/terraform/intro) | The whiteboard video on the same page — HashiCorp co-founder **Armon Dadgar** explains Terraform |
 | [Terraform Registry: `aws_vpc` resource](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc) | |
+| [Terraform developer docs — home](https://developer.hashicorp.com/terraform) and [AWS provider docs — home](https://registry.terraform.io/providers/hashicorp/aws/latest/docs) | |
+| [State](https://developer.hashicorp.com/terraform/language/state) — what `terraform.tfstate` is for | |
 
 **Lab hook:** open the `aws_vpc` page and find `cidr_block` and `tags` — the two arguments in `1-VPC.tf`. Which other arguments could you add? (`enable_dns_hostnames` should look familiar from Week 7.)
 
@@ -299,17 +348,17 @@ The **Well-Architected Framework** is AWS's official set of best practices, orga
 
 | Read | Pillar | What it says | Where you did it this week |
 |------|--------|--------------|----------------------------|
-| [REL07-BP01 — Use automation when obtaining or scaling resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_adapt_to_changes_autoscale_adapt.html) | Reliability | Manage your infrastructure **as code**, kept in **version control** | Section 5 — your VPC came from `1-VPC.tf`, not clicks |
-| [REL08-BP05 — Deploy changes with automation](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_tracking_change_management_automated_changemgmt.html) | Reliability | Automate deployments so human error can't creep in; **manual changes** are an anti-pattern | Section 5 — `plan`, then `apply`, the same way every time |
+| [REL07-BP01 — Use automation when obtaining or scaling resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_adapt_to_changes_autoscale_adapt.html) | Reliability | Manage your infrastructure **as code**, kept in **version control** | Section 6 — your VPC came from `1-VPC.tf`, not clicks |
+| [REL08-BP05 — Deploy changes with automation](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_tracking_change_management_automated_changemgmt.html) | Reliability | Automate deployments so human error can't creep in; **manual changes** are an anti-pattern | Section 6 — `plan`, then `apply`, the same way every time |
 | [OPS05-BP01 — Use version control](https://docs.aws.amazon.com/wellarchitected/latest/framework/ops_dev_integ_version_control.html) | Operational excellence | Track every change, so you can always go back to a known good version | The `tf_demo` repo itself — every `.tf` file is in Git |
 
 **Think about:** REL08-BP05 lists "manual changes" as an anti-pattern. If you changed the `app1` VPC's tags by **clicking** in the console, what would `terraform plan` say next time?
 
 ---
 
-## 8. "Be A Man" (BAM) extra credit
+## 9. "Be A Man" (BAM) extra credit
 
-Everything in this section is optional. (Remember: **BAM_7.1–7.7 are not optional this week** — they're in Section 3.)
+Everything in this section is optional, and it assumes you've watched or read at least half of the deep dive (Section 8). (Remember: **BAM_7.1–7.7 are not optional this week** — they're in Section 4.)
 
 **Every BAM screenshot must prove its time:** terminal screenshots show `whoami && date`, and every screenshot shows your **computer's clock with the date**. Add a **BAM** section to `lesson4a_notes.md`.
 
@@ -319,7 +368,9 @@ Everything in this section is optional. (Remember: **BAM_7.1–7.7 are not optio
 
 **Submission:** `BAM_8.1.jpg`
 
-In Section 5 you're told **never** to destroy the class VPC. Here you practice `terraform destroy` **safely** — on a VPC of your own, in a **separate folder**, with its **own** state file. Destroying here can never touch the class VPC.
+In Section 6 you're told **never** to destroy the class VPC. Here you practice `terraform destroy` **safely** — on a VPC of your own, in a **separate folder**, with its **own** state file. Destroying here can never touch the class VPC.
+
+📖 **Docs:** [`aws_vpc`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc) · [AWS provider — `default_tags`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs) · [Input variables](https://developer.hashicorp.com/terraform/language/values/variables) · [`terraform destroy`](https://developer.hashicorp.com/terraform/cli/commands/destroy)
 
 1. Make a new folder **next to** `class5`, called `bam8_mine` (inside your TheoWAF Terraform folder). **Not** inside `class5`.
 2. Create these two files in it. Change the two values marked `<--`.
@@ -412,7 +463,7 @@ In `lesson4a_notes.md`, under **BAM**, record:
 
 ---
 
-## 9. Definition of done
+## 10. Definition of done
 
  
 
