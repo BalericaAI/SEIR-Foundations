@@ -284,8 +284,6 @@ Resources:
           SecurityGroups: [!Ref BankSG]
       ServiceRegistries:
         - RegistryArn: !GetAtt BankDiscovery.Arn
-          ContainerName: bank-read
-          ContainerPort: 8765
   McpService:
     Type: AWS::ECS::Service
     DependsOn: [BankService, McpIngress]
@@ -303,8 +301,6 @@ Resources:
           SecurityGroups: [!Ref McpSG]
       ServiceRegistries:
         - RegistryArn: !GetAtt McpDiscovery.Arn
-          ContainerName: mcp
-          ContainerPort: 8000
 Outputs:
   ClusterArn: {Value: !Ref ClusterArn}
   McpServiceName: {Value: !GetAtt McpService.Name}
