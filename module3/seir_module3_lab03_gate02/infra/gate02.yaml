@@ -112,7 +112,7 @@ Resources:
     UpdateReplacePolicy: Delete
     Properties:
       Engine: postgres
-      EngineVersion: '16.10'
+      EngineVersion: '16.16'
       DBInstanceClass: !Ref DbInstanceClass
       AllocatedStorage: '20'
       StorageType: gp2
