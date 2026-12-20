@@ -1,3 +1,0 @@
-# Instructor notes — Gate A3
-
-Chewbacca only....

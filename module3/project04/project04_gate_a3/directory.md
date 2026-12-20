@@ -9,4 +9,3 @@
 - `bank_read/sql/grant_readonly.sql`: read-only PostgreSQL role policy
 - `tests/test_a3_audit.py`: new A3 tests
 - `tests/test_*.py`: inherited Gate A2 tests
-- `README.md`, `INSTRUCTOR.md`: student and instructor runbooks

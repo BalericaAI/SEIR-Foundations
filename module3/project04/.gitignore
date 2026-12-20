@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Local environment / secrets
+.env
+
+# Generated lab evidence & demo outputs (regenerate locally; do not commit)
+evidence_output/
+demo_output.json
+b4-junit.xml
+b4-local-evidence.json
+*.junit.xml

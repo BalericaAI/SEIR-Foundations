@@ -3,7 +3,6 @@
 ```text
 project04_gate_b2/
   README.md                   Student guide and limits
-  INSTRUCTOR.md               Instructor verification scenarios
   architecture_b1_reference.md  Previous B1 design
   requirements.txt            JWT, Pydantic, HTTP and test dependencies
   b2/

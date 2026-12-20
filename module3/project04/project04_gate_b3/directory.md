@@ -3,7 +3,6 @@
 ```text
 project04_gate_b3/
   README.md                    Student runbook, deployment + cutover
-  INSTRUCTOR.md                Instructor validation, caveats
   architecture.md              Trust boundaries and decisions
   directory.md                 This inventory
   Dockerfile.gateway           JWT proxy + localhost MCP runtime
