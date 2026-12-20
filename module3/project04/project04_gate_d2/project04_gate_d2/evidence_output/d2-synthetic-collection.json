@@ -1,0 +1,227 @@
+{
+  "claims": {
+    "cloud_origin_proven": false,
+    "complete_log_delivery_proven": false,
+    "deployed_issuer_or_service_identity_proven": false,
+    "signature_verified_count": 6
+  },
+  "demonstration": "SYNTHETIC ONLY: keys generated in memory, not enrolled AWS service identities",
+  "manifests": [
+    {
+      "all_sources_verified": true,
+      "correlation_id": "d8e56740-a0cf-4ac8-90ba-6351388cc002",
+      "event_count": 6,
+      "final_sha256": "52cd063d23c32ae6b065448d3c9abe665a4883affd3faa4598a1fd03037bd0b7",
+      "first_sha256": "d5a261c154aeac3d72959a183d68ae0fc62ad98608375d13870cdc0f83da2a8a",
+      "generated_at": "2026-12-20T18:07:29.466169Z",
+      "incident_id": "e90f70bf-08a5-4c15-8e8e-67828b91ed31",
+      "records": [
+        {
+          "event": {
+            "actor_ref": "agent.ledger-observer",
+            "correlation_id": "d8e56740-a0cf-4ac8-90ba-6351388cc002",
+            "event_id": "a4c73751-f5f5-4ec6-8669-0f5d8333ea11",
+            "event_type": "token_verified",
+            "evidence_ref": "synthetic/jwt/001",
+            "incident_id": "e90f70bf-08a5-4c15-8e8e-67828b91ed31",
+            "observed_at": "2026-12-20T12:00:00Z",
+            "outcome": "allow",
+            "resource_ref": "mcp.gateway",
+            "schema_version": "1.0",
+            "source": "jwt",
+            "source_verified": true,
+            "summary": "Valid JWT with read scope"
+          },
+          "previous_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "record_sha256": "d5a261c154aeac3d72959a183d68ae0fc62ad98608375d13870cdc0f83da2a8a",
+          "sequence": 1
+        },
+        {
+          "event": {
+            "actor_ref": "agent.ledger-observer",
+            "correlation_id": "d8e56740-a0cf-4ac8-90ba-6351388cc002",
+            "event_id": "a4c73751-f5f5-4ec6-8669-0f5d8333ea12",
+            "event_type": "account_denied",
+            "evidence_ref": "synthetic/opa/002",
+            "incident_id": "e90f70bf-08a5-4c15-8e8e-67828b91ed31",
+            "observed_at": "2026-12-20T12:00:01Z",
+            "outcome": "deny",
+            "resource_ref": "account/9999",
+            "schema_version": "1.0",
+            "source": "opa",
+            "source_verified": true,
+            "summary": "Outside assigned account permissions"
+          },
+          "previous_sha256": "d5a261c154aeac3d72959a183d68ae0fc62ad98608375d13870cdc0f83da2a8a",
+          "record_sha256": "f74d0f56430dd8ba9c340b1a5fad3c4845aba1832859e1b0d7efa54adc0025ab",
+          "sequence": 2
+        },
+        {
+          "event": {
+            "actor_ref": "agent.ledger-observer",
+            "correlation_id": "d8e56740-a0cf-4ac8-90ba-6351388cc002",
+            "event_id": "a4c73751-f5f5-4ec6-8669-0f5d8333ea13",
+            "event_type": "tool_call_blocked",
+            "evidence_ref": "synthetic/mcp/003",
+            "incident_id": "e90f70bf-08a5-4c15-8e8e-67828b91ed31",
+            "observed_at": "2026-12-20T12:00:02Z",
+            "outcome": "deny",
+            "resource_ref": "tool/get_account_summary",
+            "schema_version": "1.0",
+            "source": "mcp",
+            "source_verified": true,
+            "summary": "Request blocked before banking read"
+          },
+          "previous_sha256": "f74d0f56430dd8ba9c340b1a5fad3c4845aba1832859e1b0d7efa54adc0025ab",
+          "record_sha256": "90441cace35bd3b73d319ca1c31a5136304b545f323000caee8067fb6708f172",
+          "sequence": 3
+        },
+        {
+          "event": {
+            "actor_ref": "agent.security-analyst",
+            "correlation_id": "d8e56740-a0cf-4ac8-90ba-6351388cc002",
+            "event_id": "a4c73751-f5f5-4ec6-8669-0f5d8333ea14",
+            "event_type": "specialist_report",
+            "evidence_ref": "synthetic/crewai/004",
+            "incident_id": "e90f70bf-08a5-4c15-8e8e-67828b91ed31",
+            "observed_at": "2026-12-20T12:00:03Z",
+            "outcome": "info",
+            "resource_ref": "incident/e90f70bf-08a5-4c15-8e8e-67828b91ed31",
+            "schema_version": "1.0",
+            "source": "crewai",
+            "source_verified": true,
+            "summary": "Security specialist flags unauthorized account attempt"
+          },
+          "previous_sha256": "90441cace35bd3b73d319ca1c31a5136304b545f323000caee8067fb6708f172",
+          "record_sha256": "d0ee39a9ced5863551f8f1ae65e1a622f052849998accd2f2d1ece2717bdf008",
+          "sequence": 4
+        },
+        {
+          "event": {
+            "actor_ref": "system.workflow",
+            "correlation_id": "d8e56740-a0cf-4ac8-90ba-6351388cc002",
+            "event_id": "a4c73751-f5f5-4ec6-8669-0f5d8333ea15",
+            "event_type": "awaiting_review",
+            "evidence_ref": "synthetic/langgraph/005",
+            "incident_id": "e90f70bf-08a5-4c15-8e8e-67828b91ed31",
+            "observed_at": "2026-12-20T12:00:04Z",
+            "outcome": "info",
+            "resource_ref": "incident/e90f70bf-08a5-4c15-8e8e-67828b91ed31",
+            "schema_version": "1.0",
+            "source": "langgraph",
+            "source_verified": true,
+            "summary": "Checkpoint saved; waiting for human review"
+          },
+          "previous_sha256": "d0ee39a9ced5863551f8f1ae65e1a622f052849998accd2f2d1ece2717bdf008",
+          "record_sha256": "2f99a8d8af0237f4d61195446a7c71bfb3ddd0c591f2907ea13f0fc4e6d44d26",
+          "sequence": 5
+        },
+        {
+          "event": {
+            "actor_ref": "system.ecs",
+            "correlation_id": "d8e56740-a0cf-4ac8-90ba-6351388cc002",
+            "event_id": "a4c73751-f5f5-4ec6-8669-0f5d8333ea16",
+            "event_type": "ecs_task_observed",
+            "evidence_ref": "synthetic/aws/006",
+            "incident_id": "e90f70bf-08a5-4c15-8e8e-67828b91ed31",
+            "observed_at": "2026-12-20T12:00:05Z",
+            "outcome": "info",
+            "resource_ref": "cluster/seir-m3",
+            "schema_version": "1.0",
+            "source": "aws",
+            "source_verified": true,
+            "summary": "Synthetic ECS task observation"
+          },
+          "previous_sha256": "2f99a8d8af0237f4d61195446a7c71bfb3ddd0c591f2907ea13f0fc4e6d44d26",
+          "record_sha256": "52cd063d23c32ae6b065448d3c9abe665a4883affd3faa4598a1fd03037bd0b7",
+          "sequence": 6
+        }
+      ],
+      "schema_version": "1.0",
+      "sources": [
+        "aws",
+        "crewai",
+        "jwt",
+        "langgraph",
+        "mcp",
+        "opa"
+      ]
+    }
+  ],
+  "quarantine": [],
+  "receipts": [
+    {
+      "collected_at": "2026-12-20T18:07:29.464948Z",
+      "event_id": "a4c73751-f5f5-4ec6-8669-0f5d8333ea11",
+      "key_id": "jwt.synthetic",
+      "locator": "synthetic/jwt",
+      "origin_verified": true,
+      "payload_sha256": "350057893323de8979074a2f091f56af7cc022b1fd5e16a512a91580b1d4a98c",
+      "receipt_version": "1.0",
+      "signature_verified": true,
+      "source": "jwt",
+      "transport": "fixture"
+    },
+    {
+      "collected_at": "2026-12-20T18:07:29.465207Z",
+      "event_id": "a4c73751-f5f5-4ec6-8669-0f5d8333ea12",
+      "key_id": "opa.synthetic",
+      "locator": "synthetic/opa",
+      "origin_verified": true,
+      "payload_sha256": "ec8cf248073f44b14231d0b41d62162adbc82d2a6e0a1ce475e79c1ea9a9493a",
+      "receipt_version": "1.0",
+      "signature_verified": true,
+      "source": "opa",
+      "transport": "fixture"
+    },
+    {
+      "collected_at": "2026-12-20T18:07:29.465437Z",
+      "event_id": "a4c73751-f5f5-4ec6-8669-0f5d8333ea13",
+      "key_id": "mcp.synthetic",
+      "locator": "synthetic/mcp",
+      "origin_verified": true,
+      "payload_sha256": "c8d928fefdafca03eb37c836a84212f4488e9e92342a4a15419dbed70ae6545c",
+      "receipt_version": "1.0",
+      "signature_verified": true,
+      "source": "mcp",
+      "transport": "fixture"
+    },
+    {
+      "collected_at": "2026-12-20T18:07:29.465600Z",
+      "event_id": "a4c73751-f5f5-4ec6-8669-0f5d8333ea14",
+      "key_id": "crewai.synthetic",
+      "locator": "synthetic/crewai",
+      "origin_verified": true,
+      "payload_sha256": "6264f7a42c96f4a22791e5d5765c4e9575514e929c6f32f319430de9aa6c77f8",
+      "receipt_version": "1.0",
+      "signature_verified": true,
+      "source": "crewai",
+      "transport": "fixture"
+    },
+    {
+      "collected_at": "2026-12-20T18:07:29.465750Z",
+      "event_id": "a4c73751-f5f5-4ec6-8669-0f5d8333ea15",
+      "key_id": "langgraph.synthetic",
+      "locator": "synthetic/langgraph",
+      "origin_verified": true,
+      "payload_sha256": "4275b2c73b19986c4a53ce6b509a4b0ef854e9aa5692e40806e009d8dda8a584",
+      "receipt_version": "1.0",
+      "signature_verified": true,
+      "source": "langgraph",
+      "transport": "fixture"
+    },
+    {
+      "collected_at": "2026-12-20T18:07:29.465899Z",
+      "event_id": "a4c73751-f5f5-4ec6-8669-0f5d8333ea16",
+      "key_id": "aws.synthetic",
+      "locator": "synthetic/aws",
+      "origin_verified": true,
+      "payload_sha256": "cd5c58487afa345d52205f3601d7b43eaa2f733174838b2cd2f9bab6472b2bf7",
+      "receipt_version": "1.0",
+      "signature_verified": true,
+      "source": "aws",
+      "transport": "fixture"
+    }
+  ],
+  "schema_version": "1.0"
+}
