@@ -1,0 +1,322 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: SEIR Project04 Gate A4 - private MCP and read-only bank adapter extending Lab03
+Parameters:
+  VpcId: {Type: AWS::EC2::VPC::Id}
+  PrivateSubnetA: {Type: AWS::EC2::Subnet::Id}
+  PrivateSubnetB: {Type: AWS::EC2::Subnet::Id}
+  ClusterArn: {Type: String}
+  DatabaseEndpoint: {Type: String}
+  DatabaseSecurityGroupId: {Type: AWS::EC2::SecurityGroup::Id}
+  DatabaseAdminSecretArn: {Type: String}
+  McpImage: {Type: String}
+  BankImage: {Type: String}
+Resources:
+  Namespace:
+    Type: AWS::ServiceDiscovery::PrivateDnsNamespace
+    Properties:
+      Name: seir.internal
+      Vpc: !Ref VpcId
+      Description: Internal lab-only DNS namespace
+  BankDiscovery:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Name: bank-read
+      NamespaceId: !Ref Namespace
+      DnsConfig:
+        RoutingPolicy: MULTIVALUE
+        DnsRecords: [{Type: A, TTL: 10}]
+      HealthCheckCustomConfig: {FailureThreshold: 1}
+  McpDiscovery:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Name: mcp
+      NamespaceId: !Ref Namespace
+      DnsConfig:
+        RoutingPolicy: MULTIVALUE
+        DnsRecords: [{Type: A, TTL: 10}]
+      HealthCheckCustomConfig: {FailureThreshold: 1}
+  BankSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref VpcId
+      GroupDescription: A4 bank read adapter only gateway inbound
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 5432, ToPort: 5432, DestinationSecurityGroupId: !Ref DatabaseSecurityGroupId}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+  McpSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref VpcId
+      GroupDescription: A4 private MCP gateway inbound only authorized test tasks
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 8765, ToPort: 8765, DestinationSecurityGroupId: !Ref BankSG}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+  SmokeSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref VpcId
+      GroupDescription: A4 one-off smoke client
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 8000, ToPort: 8000, DestinationSecurityGroupId: !Ref McpSG}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+  BankIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties: {GroupId: !Ref BankSG, IpProtocol: tcp, FromPort: 8765, ToPort: 8765, SourceSecurityGroupId: !Ref McpSG}
+  McpIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties: {GroupId: !Ref McpSG, IpProtocol: tcp, FromPort: 8000, ToPort: 8000, SourceSecurityGroupId: !Ref SmokeSG}
+  DbReadIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties: {GroupId: !Ref DatabaseSecurityGroupId, IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref BankSG}
+  SharedToken:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: Lab A4 service-to-service bootstrap token, not user authorization
+      GenerateSecretString: {PasswordLength: 48, ExcludePunctuation: true}
+  ReaderSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: Lab A4 RDS SELECT-only principal password
+      GenerateSecretString: {PasswordLength: 48, ExcludePunctuation: true}
+  CursorSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: Lab A4 pagination cursor signing key
+      GenerateSecretString: {PasswordLength: 48, ExcludePunctuation: true}
+  McpLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: 14}
+  BankLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: 14}
+  OpsLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: 7}
+  McpExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      ManagedPolicyArns: ['arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy']
+      Policies:
+        - PolicyName: BootstrapToken
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement: [{Effect: Allow, Action: 'secretsmanager:GetSecretValue', Resource: !Ref SharedToken}]
+  BankExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      ManagedPolicyArns: ['arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy']
+      Policies:
+        - PolicyName: ReadAdapterSecrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement: [{Effect: Allow, Action: 'secretsmanager:GetSecretValue', Resource: [!Ref SharedToken, !Ref ReaderSecret, !Ref CursorSecret]}]
+  ProvisionExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      ManagedPolicyArns: ['arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy']
+      Policies:
+        - PolicyName: ProvisionSecrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement: [{Effect: Allow, Action: 'secretsmanager:GetSecretValue', Resource: [!Ref ReaderSecret, !Ref DatabaseAdminSecretArn]}]
+  McpTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}]
+  BankTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}]
+  ProvisionTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}]
+  McpTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: seir-project04-mcp-a4
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '512'
+      Memory: '1024'
+      RuntimePlatform: {CpuArchitecture: X86_64, OperatingSystemFamily: LINUX}
+      ExecutionRoleArn: !GetAtt McpExecutionRole.Arn
+      TaskRoleArn: !GetAtt McpTaskRole.Arn
+      ContainerDefinitions:
+        - Name: mcp
+          Image: !Ref McpImage
+          Essential: true
+          PortMappings: [{ContainerPort: 8000, Protocol: tcp}]
+          Environment:
+            - {Name: A4_PRIVATE_ONLY, Value: 'yes'}
+            - {Name: BANK_READ_ALLOW_INTERNAL_HTTP, Value: 'yes'}
+            - {Name: BANK_READ_BASE_URL, Value: 'http://bank-read.seir.internal:8765'}
+          Secrets:
+            - {Name: BANK_READ_TOKEN, ValueFrom: !Ref SharedToken}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref McpLogs, awslogs-region: !Ref 'AWS::Region', awslogs-stream-prefix: mcp}
+  BankTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: seir-project04-bank-read-a4
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '512'
+      Memory: '1024'
+      RuntimePlatform: {CpuArchitecture: X86_64, OperatingSystemFamily: LINUX}
+      ExecutionRoleArn: !GetAtt BankExecutionRole.Arn
+      TaskRoleArn: !GetAtt BankTaskRole.Arn
+      ContainerDefinitions:
+        - Name: bank-read
+          Image: !Ref BankImage
+          Essential: true
+          PortMappings: [{ContainerPort: 8765, Protocol: tcp}]
+          Environment:
+            - {Name: A4_PRIVATE_ONLY, Value: 'yes'}
+            - {Name: DB_HOST, Value: !Ref DatabaseEndpoint}
+            - {Name: DB_NAME, Value: seir_lab03}
+          Secrets:
+            - {Name: BANK_READ_TOKEN, ValueFrom: !Ref SharedToken}
+            - {Name: CURSOR_SIGNING_KEY, ValueFrom: !Ref CursorSecret}
+            - {Name: DB_READ_PASSWORD, ValueFrom: !Ref ReaderSecret}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref BankLogs, awslogs-region: !Ref 'AWS::Region', awslogs-stream-prefix: bank}
+  ProvisionTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: seir-project04-read-role-provision-a4
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '256'
+      Memory: '512'
+      RuntimePlatform: {CpuArchitecture: X86_64, OperatingSystemFamily: LINUX}
+      ExecutionRoleArn: !GetAtt ProvisionExecutionRole.Arn
+      TaskRoleArn: !GetAtt ProvisionTaskRole.Arn
+      ContainerDefinitions:
+        - Name: provision
+          Image: !Ref BankImage
+          Essential: true
+          Command: [python, -m, deployment.provision_role]
+          Environment:
+            - {Name: ACK_PROVISION_READ_ROLE, Value: 'yes'}
+            - {Name: DB_HOST, Value: !Ref DatabaseEndpoint}
+            - {Name: DB_NAME, Value: seir_lab03}
+            - {Name: DB_ADMIN_USER, Value: seir_app}
+          Secrets:
+            - {Name: DB_ADMIN_PASSWORD, ValueFrom: !Sub '${DatabaseAdminSecretArn}:password::'}
+            - {Name: DB_READ_PASSWORD, ValueFrom: !Ref ReaderSecret}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref OpsLogs, awslogs-region: !Ref 'AWS::Region', awslogs-stream-prefix: provision}
+  VerifyTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: seir-project04-read-role-verify-a4
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '256'
+      Memory: '512'
+      RuntimePlatform: {CpuArchitecture: X86_64, OperatingSystemFamily: LINUX}
+      ExecutionRoleArn: !GetAtt BankExecutionRole.Arn
+      TaskRoleArn: !GetAtt BankTaskRole.Arn
+      ContainerDefinitions:
+        - Name: verify
+          Image: !Ref BankImage
+          Command: [python, -m, deployment.verify_reader]
+          Environment:
+            - {Name: DB_HOST, Value: !Ref DatabaseEndpoint}
+            - {Name: DB_NAME, Value: seir_lab03}
+          Secrets:
+            - {Name: DB_READ_PASSWORD, ValueFrom: !Ref ReaderSecret}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref OpsLogs, awslogs-region: !Ref 'AWS::Region', awslogs-stream-prefix: verify}
+  SmokeTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: seir-project04-mcp-smoke-a4
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '256'
+      Memory: '512'
+      RuntimePlatform: {CpuArchitecture: X86_64, OperatingSystemFamily: LINUX}
+      ExecutionRoleArn: !GetAtt McpExecutionRole.Arn
+      TaskRoleArn: !GetAtt McpTaskRole.Arn
+      ContainerDefinitions:
+        - Name: smoke
+          Image: !Ref McpImage
+          Essential: true
+          Command: [python, -m, deployment.smoke_mcp]
+          Environment: [{Name: PRIVATE_MCP_URL, Value: 'http://mcp.seir.internal:8000/mcp'}]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref OpsLogs, awslogs-region: !Ref 'AWS::Region', awslogs-stream-prefix: smoke}
+  BankService:
+    Type: AWS::ECS::Service
+    Properties:
+      Cluster: !Ref ClusterArn
+      DesiredCount: 1
+      LaunchType: FARGATE
+      TaskDefinition: !Ref BankTask
+      DeploymentConfiguration:
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          Subnets: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+          SecurityGroups: [!Ref BankSG]
+      ServiceRegistries:
+        - RegistryArn: !GetAtt BankDiscovery.Arn
+          ContainerName: bank-read
+          ContainerPort: 8765
+  McpService:
+    Type: AWS::ECS::Service
+    DependsOn: [BankService, McpIngress]
+    Properties:
+      Cluster: !Ref ClusterArn
+      DesiredCount: 1
+      LaunchType: FARGATE
+      TaskDefinition: !Ref McpTask
+      DeploymentConfiguration:
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          Subnets: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+          SecurityGroups: [!Ref McpSG]
+      ServiceRegistries:
+        - RegistryArn: !GetAtt McpDiscovery.Arn
+          ContainerName: mcp
+          ContainerPort: 8000
+Outputs:
+  ClusterArn: {Value: !Ref ClusterArn}
+  McpServiceName: {Value: !GetAtt McpService.Name}
+  BankServiceName: {Value: !GetAtt BankService.Name}
+  McpTaskArn: {Value: !Ref McpTask}
+  BankTaskArn: {Value: !Ref BankTask}
+  ProvisionTaskArn: {Value: !Ref ProvisionTask}
+  VerifyTaskArn: {Value: !Ref VerifyTask}
+  SmokeTaskArn: {Value: !Ref SmokeTask}
+  PrivateSubnetA: {Value: !Ref PrivateSubnetA}
+  PrivateSubnetB: {Value: !Ref PrivateSubnetB}
+  BankSG: {Value: !Ref BankSG}
+  McpSG: {Value: !Ref McpSG}
+  SmokeSG: {Value: !Ref SmokeSG}
+  NamespaceName: {Value: seir.internal}

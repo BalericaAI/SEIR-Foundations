@@ -1,0 +1,264 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: SEIR Module3 Project04 B3 - private zero trust banking MCP ECS deployment
+Parameters:
+  VpcId: {Type: 'AWS::EC2::VPC::Id'}
+  PrivateSubnetA: {Type: 'AWS::EC2::Subnet::Id'}
+  PrivateSubnetB: {Type: 'AWS::EC2::Subnet::Id'}
+  ClusterArn: {Type: String}
+  DatabaseEndpoint: {Type: String}
+  DatabaseSecurityGroupId: {Type: 'AWS::EC2::SecurityGroup::Id'}
+  ReaderSecretArn: {Type: String}
+  SharedTokenArn: {Type: String}
+  CursorSecretArn: {Type: String}
+  TlsSecretArn: {Type: String}
+  GatewayImage: {Type: String}
+  BankImage: {Type: String}
+  OpaImage: {Type: String}
+  McpIssuer: {Type: String, AllowedPattern: '^https://[^ ]+$'}
+  McpAudience: {Type: String, MinLength: 8}
+  McpJwksUrl: {Type: String, AllowedPattern: '^https://[^ ]+$'}
+Resources:
+  Namespace:
+    Type: AWS::ServiceDiscovery::PrivateDnsNamespace
+    Properties: {Name: seir-b3.internal, Vpc: !Ref VpcId}
+  BankDiscovery:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Name: bank
+      NamespaceId: !Ref Namespace
+      DnsConfig: {RoutingPolicy: MULTIVALUE, DnsRecords: [{Type: A, TTL: 10}]}
+      HealthCheckCustomConfig: {FailureThreshold: 1}
+  GatewayDiscovery:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Name: mcp-auth
+      NamespaceId: !Ref Namespace
+      DnsConfig: {RoutingPolicy: MULTIVALUE, DnsRecords: [{Type: A, TTL: 10}]}
+      HealthCheckCustomConfig: {FailureThreshold: 1}
+  GatewaySG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref VpcId
+      GroupDescription: B3 JWT proxy ONLY, no direct MCP or OPA ingress
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: '0.0.0.0/0'}
+  BankSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref VpcId
+      GroupDescription: B3 bank TLS adapter, no public ingress
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 5432, ToPort: 5432, DestinationSecurityGroupId: !Ref DatabaseSecurityGroupId}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: '0.0.0.0/0'}
+  ClientSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: !Ref VpcId
+      GroupDescription: B3 internal test client, only auth proxy ingress
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 8000, ToPort: 8000, DestinationSecurityGroupId: !Ref GatewaySG}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: '0.0.0.0/0'}
+  IngressProxy:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties: {GroupId: !Ref GatewaySG, IpProtocol: tcp, FromPort: 8000, ToPort: 8000, SourceSecurityGroupId: !Ref ClientSG}
+  IngressBank:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties: {GroupId: !Ref BankSG, IpProtocol: tcp, FromPort: 8765, ToPort: 8765, SourceSecurityGroupId: !Ref GatewaySG}
+  EgressBank:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties: {GroupId: !Ref GatewaySG, IpProtocol: tcp, FromPort: 8765, ToPort: 8765, DestinationSecurityGroupId: !Ref BankSG}
+  IngressDB:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties: {GroupId: !Ref DatabaseSecurityGroupId, IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref BankSG}
+  GatewayLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: 30}
+  OpaLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: 30}
+  BankLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: {RetentionInDays: 30}
+  GatewayExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      ManagedPolicyArns: ['arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy']
+      Policies:
+        - PolicyName: ReadGatewaySecrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement: [{Effect: Allow, Action: 'secretsmanager:GetSecretValue', Resource: [!Ref SharedTokenArn, !Ref TlsSecretArn]}]
+  BankExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      ManagedPolicyArns: ['arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy']
+      Policies:
+        - PolicyName: ReadBankSecrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement: [{Effect: Allow, Action: 'secretsmanager:GetSecretValue', Resource: [!Ref SharedTokenArn, !Ref ReaderSecretArn, !Ref CursorSecretArn, !Ref TlsSecretArn]}]
+  GatewayTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}]
+  BankTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}]
+  GatewayTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: seir-m3-project04-b3-auth
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '1024'
+      Memory: '2048'
+      RuntimePlatform: {CpuArchitecture: X86_64, OperatingSystemFamily: LINUX}
+      ExecutionRoleArn: !GetAtt GatewayExecutionRole.Arn
+      TaskRoleArn: !GetAtt GatewayTaskRole.Arn
+      ContainerDefinitions:
+        - Name: proxy-mcp
+          Image: !Ref GatewayImage
+          Essential: true
+          PortMappings: [{ContainerPort: 8000, Protocol: tcp}]
+          Environment:
+            - {Name: B3_PRIVATE_ONLY, Value: 'yes'}
+            - {Name: MCP_ISSUER, Value: !Ref McpIssuer}
+            - {Name: MCP_AUDIENCE, Value: !Ref McpAudience}
+            - {Name: MCP_JWKS_URL, Value: !Ref McpJwksUrl}
+            - {Name: BANK_READ_BASE_URL, Value: 'https://bank.seir-b3.internal:8765'}
+            - {Name: PYTHONDONTWRITEBYTECODE, Value: '1'}
+          Secrets:
+            - {Name: BANK_READ_TOKEN, ValueFrom: !Ref SharedTokenArn}
+            - {Name: BANK_READ_CA_PEM, ValueFrom: !Sub '${TlsSecretArn}:ca_cert::'}
+            - {Name: MCP_TLS_CERT_PEM, ValueFrom: !Sub '${TlsSecretArn}:proxy_cert::'}
+            - {Name: MCP_TLS_KEY_PEM, ValueFrom: !Sub '${TlsSecretArn}:proxy_key::'}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref GatewayLogs, awslogs-region: !Ref 'AWS::Region', awslogs-stream-prefix: proxy}
+        - Name: opa
+          Image: !Ref OpaImage
+          Essential: true
+          ReadonlyRootFilesystem: true
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref OpaLogs, awslogs-region: !Ref 'AWS::Region', awslogs-stream-prefix: opa}
+  BankTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: seir-m3-project04-b3-bank
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '512'
+      Memory: '1024'
+      RuntimePlatform: {CpuArchitecture: X86_64, OperatingSystemFamily: LINUX}
+      ExecutionRoleArn: !GetAtt BankExecutionRole.Arn
+      TaskRoleArn: !GetAtt BankTaskRole.Arn
+      ContainerDefinitions:
+        - Name: bank-tls
+          Image: !Ref BankImage
+          Essential: true
+          PortMappings: [{ContainerPort: 8765, Protocol: tcp}]
+          Environment:
+            - {Name: B3_PRIVATE_ONLY, Value: 'yes'}
+            - {Name: DB_HOST, Value: !Ref DatabaseEndpoint}
+            - {Name: DB_NAME, Value: seir_lab03}
+            - {Name: PYTHONDONTWRITEBYTECODE, Value: '1'}
+          Secrets:
+            - {Name: BANK_READ_TOKEN, ValueFrom: !Ref SharedTokenArn}
+            - {Name: CURSOR_SIGNING_KEY, ValueFrom: !Ref CursorSecretArn}
+            - {Name: DB_READ_PASSWORD, ValueFrom: !Ref ReaderSecretArn}
+            - {Name: BANK_TLS_CERT_PEM, ValueFrom: !Sub '${TlsSecretArn}:leaf_cert::'}
+            - {Name: BANK_TLS_KEY_PEM, ValueFrom: !Sub '${TlsSecretArn}:leaf_key::'}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref BankLogs, awslogs-region: !Ref 'AWS::Region', awslogs-stream-prefix: bank}
+  ClientExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}]
+      ManagedPolicyArns: ['arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy']
+      Policies:
+        - PolicyName: ReadLabCA
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement: [{Effect: Allow, Action: 'secretsmanager:GetSecretValue', Resource: !Ref TlsSecretArn}]
+  SmokeTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: seir-m3-project04-b3-negative-smoke
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: '256'
+      Memory: '512'
+      RuntimePlatform: {CpuArchitecture: X86_64, OperatingSystemFamily: LINUX}
+      ExecutionRoleArn: !GetAtt ClientExecutionRole.Arn
+      TaskRoleArn: !GetAtt GatewayTaskRole.Arn
+      ContainerDefinitions:
+        - Name: smoke
+          Image: !Ref GatewayImage
+          Essential: true
+          Command: [python, -m, b3.smoke_negative]
+          Environment: [{Name: PRIVATE_MCP_URL, Value: 'https://mcp-auth.seir-b3.internal:8000/mcp'}]
+          Secrets:
+            - {Name: BANK_READ_CA_PEM, ValueFrom: !Sub '${TlsSecretArn}:ca_cert::'}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: {awslogs-group: !Ref GatewayLogs, awslogs-region: !Ref 'AWS::Region', awslogs-stream-prefix: smoke}
+  BankService:
+    Type: AWS::ECS::Service
+    DependsOn: IngressDB
+    Properties:
+      Cluster: !Ref ClusterArn
+      DesiredCount: 1
+      LaunchType: FARGATE
+      TaskDefinition: !Ref BankTask
+      DeploymentConfiguration:
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          Subnets: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+          SecurityGroups: [!Ref BankSG]
+      ServiceRegistries:
+        - {RegistryArn: !GetAtt BankDiscovery.Arn, ContainerName: bank-tls, ContainerPort: 8765}
+  GatewayService:
+    Type: AWS::ECS::Service
+    DependsOn: [BankService, IngressProxy, IngressBank]
+    Properties:
+      Cluster: !Ref ClusterArn
+      DesiredCount: 1
+      LaunchType: FARGATE
+      TaskDefinition: !Ref GatewayTask
+      DeploymentConfiguration:
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          Subnets: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+          SecurityGroups: [!Ref GatewaySG]
+      ServiceRegistries:
+        - {RegistryArn: !GetAtt GatewayDiscovery.Arn, ContainerName: proxy-mcp, ContainerPort: 8000}
+Outputs:
+  ClusterArn: {Value: !Ref ClusterArn}
+  GatewayServiceName: {Value: !GetAtt GatewayService.Name}
+  BankServiceName: {Value: !GetAtt BankService.Name}
+  GatewaySG: {Value: !Ref GatewaySG}
+  BankSG: {Value: !Ref BankSG}
+  ClientSG: {Value: !Ref ClientSG}
+  GatewayTaskDefinitionArn: {Value: !Ref GatewayTask}
+  BankTaskDefinitionArn: {Value: !Ref BankTask}
+  SmokeTaskArn: {Value: !Ref SmokeTask}
+  Namespace: {Value: seir-b3.internal}
