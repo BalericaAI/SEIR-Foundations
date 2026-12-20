@@ -23,10 +23,13 @@ def main():
                          password=os.environ['DB_ADMIN_PASSWORD'],
                          sslmode='require', connect_timeout=8, autocommit=True) as db:
         existing = db.execute('SELECT 1 FROM pg_roles WHERE rolname=%s', (ROLE,)).fetchone()
+        # PostgreSQL does not accept bind parameters in CREATE/ALTER ROLE ... PASSWORD
+        # (a utility statement), so the password must be a SQL literal. sql.Literal
+        # escapes it safely against injection.
         if existing:
-            db.execute(sql.SQL('ALTER ROLE {} WITH LOGIN PASSWORD %s NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS').format(sql.Identifier(ROLE)), (password,))
+            db.execute(sql.SQL('ALTER ROLE {} WITH LOGIN PASSWORD {} NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS').format(sql.Identifier(ROLE), sql.Literal(password)))
         else:
-            db.execute(sql.SQL('CREATE ROLE {} WITH LOGIN PASSWORD %s NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS').format(sql.Identifier(ROLE)), (password,))
+            db.execute(sql.SQL('CREATE ROLE {} WITH LOGIN PASSWORD {} NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS').format(sql.Identifier(ROLE), sql.Literal(password)))
         db.execute(sql.SQL('GRANT CONNECT ON DATABASE {} TO {}').format(sql.Identifier(db_name), sql.Identifier(ROLE)))
         db.execute(sql.SQL('GRANT USAGE ON SCHEMA public TO {}').format(sql.Identifier(ROLE)))
         db.execute(sql.SQL('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM {}').format(sql.Identifier(ROLE)))
