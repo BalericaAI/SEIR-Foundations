@@ -1,0 +1,9 @@
+{
+  "incident_id": "c8d26281-918f-4a58-ab95-39298c33d01b",
+  "correlation_id": "b55cf925-e75c-4f4e-a2c7-c5932ca73480",
+  "actor_ref": "agent.ledger-observer",
+  "account_id": 9999,
+  "authorized_accounts": [1001],
+  "tool": "get_account_summary",
+  "scope": "banking:read"
+}

@@ -1,0 +1,131 @@
+[
+  {
+    "control_id": "D4-01",
+    "control_name": "Identity and token audience",
+    "references": {
+      "nist_csf_2": "NIST CSF 2.0 PR.AA",
+      "nist_sp_800_53_rev5": "NIST SP 800-53 IA-2 / AC-3",
+      "cis_v8_1": "CIS Controls v8.1 5 / 6",
+      "owasp_llm_2025": "OWASP LLM Top 10 2025 LLM06"
+    },
+    "required_live_evidence": "Real IdP JWT validation with issuer, audience and scope; negative and positive results",
+    "relevant_source_types": [
+      "jwt",
+      "opa"
+    ],
+    "mapping_type": "illustrative_assessment_crosswalk_not_certification"
+  },
+  {
+    "control_id": "D4-02",
+    "control_name": "Per-account authorization",
+    "references": {
+      "nist_csf_2": "NIST CSF 2.0 PR.AA",
+      "nist_sp_800_53_rev5": "NIST SP 800-53 AC-3 / AC-6",
+      "cis_v8_1": "CIS Controls v8.1 6",
+      "owasp_llm_2025": "OWASP LLM Top 10 2025 LLM06"
+    },
+    "required_live_evidence": "OPA deny of unauthorized account and allow of permitted account; independent API evidence",
+    "relevant_source_types": [
+      "opa",
+      "mcp"
+    ],
+    "mapping_type": "illustrative_assessment_crosswalk_not_certification"
+  },
+  {
+    "control_id": "D4-03",
+    "control_name": "Restrict MCP agent capabilities",
+    "references": {
+      "nist_csf_2": "NIST CSF 2.0 PR.PS",
+      "nist_sp_800_53_rev5": "NIST SP 800-53 AC-6 / CM-7",
+      "cis_v8_1": "CIS Controls v8.1 4 / 6",
+      "owasp_llm_2025": "OWASP LLM Top 10 2025 LLM06"
+    },
+    "required_live_evidence": "Tool inventory; transfer not exposed; direct MCP bypass blocked; agent no banking DB rights",
+    "relevant_source_types": [
+      "mcp",
+      "aws"
+    ],
+    "mapping_type": "illustrative_assessment_crosswalk_not_certification"
+  },
+  {
+    "control_id": "D4-04",
+    "control_name": "Protected evidence and audit",
+    "references": {
+      "nist_csf_2": "NIST CSF 2.0 DE.CM",
+      "nist_sp_800_53_rev5": "NIST SP 800-53 AU-2 / AU-9 / AU-12",
+      "cis_v8_1": "CIS Controls v8.1 8",
+      "owasp_llm_2025": "OWASP LLM Top 10 2025 LLM02"
+    },
+    "required_live_evidence": "Signed source-bound events, CloudWatch collection receipt, chain verification, independently enrolled keys",
+    "relevant_source_types": [
+      "jwt",
+      "opa",
+      "mcp",
+      "aws"
+    ],
+    "mapping_type": "illustrative_assessment_crosswalk_not_certification"
+  },
+  {
+    "control_id": "D4-05",
+    "control_name": "Incident detection and classification",
+    "references": {
+      "nist_csf_2": "NIST CSF 2.0 DE.AE",
+      "nist_sp_800_53_rev5": "NIST SP 800-53 IR-4 / SI-4",
+      "cis_v8_1": "CIS Controls v8.1 8 / 17",
+      "owasp_llm_2025": "OWASP LLM Top 10 2025 LLM06"
+    },
+    "required_live_evidence": "CrewAI evidence-linked specialist report, structured Pydantic validation and deterministic reproducibility",
+    "relevant_source_types": [
+      "crewai"
+    ],
+    "mapping_type": "illustrative_assessment_crosswalk_not_certification"
+  },
+  {
+    "control_id": "D4-06",
+    "control_name": "Durable incident response and review",
+    "references": {
+      "nist_csf_2": "NIST CSF 2.0 RS.MA",
+      "nist_sp_800_53_rev5": "NIST SP 800-53 IR-4 / CP-10",
+      "cis_v8_1": "CIS Controls v8.1 17",
+      "owasp_llm_2025": "OWASP LLM Top 10 2025 LLM06"
+    },
+    "required_live_evidence": "Separate ECS task IDs for start, inspect, resume; checkpoint IDs; authenticated reviewer proof",
+    "relevant_source_types": [
+      "langgraph",
+      "aws"
+    ],
+    "mapping_type": "illustrative_assessment_crosswalk_not_certification"
+  },
+  {
+    "control_id": "D4-07",
+    "control_name": "Transport and service isolation",
+    "references": {
+      "nist_csf_2": "NIST CSF 2.0 PR.IR",
+      "nist_sp_800_53_rev5": "NIST SP 800-53 SC-8 / SC-13",
+      "cis_v8_1": "CIS Controls v8.1 12 / 13",
+      "owasp_llm_2025": "OWASP LLM Top 10 2025 LLM06"
+    },
+    "required_live_evidence": "TLS verification on both hops, scoped SGs, retired A4 listener, RDS read role tests",
+    "relevant_source_types": [
+      "aws",
+      "mcp"
+    ],
+    "mapping_type": "illustrative_assessment_crosswalk_not_certification"
+  },
+  {
+    "control_id": "D4-08",
+    "control_name": "Financial ledger integrity",
+    "references": {
+      "nist_csf_2": "NIST CSF 2.0 PR.DS",
+      "nist_sp_800_53_rev5": "NIST SP 800-53 AC-6 / SI-7",
+      "cis_v8_1": "CIS Controls v8.1 3 / 6",
+      "owasp_llm_2025": "OWASP LLM Top 10 2025 LLM06"
+    },
+    "required_live_evidence": "Authoritative banking ledger snapshot before/after; no banking writes; DB role SELECT-only",
+    "relevant_source_types": [
+      "aws",
+      "mcp"
+    ],
+    "mapping_type": "illustrative_assessment_crosswalk_not_certification"
+  }
+]
