@@ -7,6 +7,5 @@
 - `tests/test_pipeline.py` — safety and tamper tests.
 - `README.md` — student objectives, execution and Definition of Done.
 - `architecture.md` — boundaries and cryptographic limitations.
-- `INSTRUCTOR.md` — classroom grading and failure injection.
 - `requirements.txt` — local dependency list.
 - `evidence_output/d1-manifest.json` — generated sample; not cloud evidence.

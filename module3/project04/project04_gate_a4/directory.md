@@ -3,7 +3,6 @@
 ```text
 project04_gate_a4/
 ├── README.md                  # Student runbook
-├── INSTRUCTOR.md              # Instructor evidence and limitations
 ├── directory.md
 ├── Dockerfile.mcp             # Private MCP gateway image
 ├── Dockerfile.bank-read       # Private bank read adapter + one-off DBA image

@@ -52,7 +52,6 @@ module3/project04_secure_mcp/
 └── docs/
     ├── threat_model.md
     ├── runbook.md
-    └── instructor.md
 ```
 
 ## Ownership rules

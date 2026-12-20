@@ -11,4 +11,3 @@
 - `tests/test_langgraph_integration.py`: real LangGraph restart/resume integration test; skips if SDK not installed.
 - `requirements.txt`: Pydantic, pytest, LangGraph, SQLite saver.
 - `requirements-live.txt`: optional CrewAI for real model mode.
-- `README.md`, `INSTRUCTOR.md`: student/instructor instructions.

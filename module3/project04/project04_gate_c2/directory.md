@@ -3,7 +3,6 @@
 ```text
 project04_gate_c2/
 ├── README.md                   # student runbook and security limitations
-├── INSTRUCTOR.md               # assessment and next-step guidance
 ├── directory.md                # this file
 ├── requirements.txt            # deterministic unit-test requirements
 ├── requirements-live.txt       # opt-in CrewAI runtime dependency

@@ -5,7 +5,6 @@ project04_gate_d2/
 ├── README.md                         Student runbook and acceptance criteria
 ├── architecture.md                   Trust boundaries and threat model
 ├── directory.md                      This file
-├── INSTRUCTOR.md                     Instructor demonstration rubric
 ├── requirements.txt                  Python dependencies
 ├── evidence/
 │   ├── contracts.py                   D1 strict events and chain manifest

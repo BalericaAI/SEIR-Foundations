@@ -21,7 +21,6 @@ project04_gate_d4/
   LIVE_ACCEPTANCE.md
   CAPSTONE_REPORT.md
   INTERVIEW_DEMO.md
-  INSTRUCTOR.md
   architecture.md
   requirements.txt
 ```

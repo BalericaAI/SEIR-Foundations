@@ -4,7 +4,6 @@
 project04_gate_d3/
 ├── README.md                     Student workflow and live prerequisites
 ├── architecture.md               Trust boundaries and operational threat model
-├── INSTRUCTOR.md                 Instructor rubric and sign-off
 ├── directory.md                  This file
 ├── requirements.txt              Dependencies
 ├── adversarial/
