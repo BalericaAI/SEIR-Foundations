@@ -1,0 +1,170 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: SEIR Project04 C4 - isolated workflow RDS + private one-off ECS LangGraph tasks
+Parameters:
+  VpcId: {Type: 'AWS::EC2::VPC::Id'}
+  PrivateSubnetA: {Type: 'AWS::EC2::Subnet::Id'}
+  PrivateSubnetB: {Type: 'AWS::EC2::Subnet::Id'}
+  ClusterArn: {Type: String}
+  ImageUri: {Type: String}
+  DatabaseInstanceClass:
+    Type: String
+    Default: db.t3.micro
+    AllowedValues: [db.t3.micro, db.t3.small, db.t4g.micro, db.t4g.small]
+Resources:
+  DbSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: C4 private checkpoint subnet placement
+      SubnetIds: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+  TaskSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: C4 incident tasks outbound TLS and checkpoint only
+      VpcId: !Ref VpcId
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: '0.0.0.0/0'}
+  DbSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: C4 workflow DB accepts only C4 tasks
+      VpcId: !Ref VpcId
+      SecurityGroupEgress: []
+  DbIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties: {GroupId: !Ref DbSG, IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref TaskSG}
+  TaskToDbEgress:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties: {GroupId: !Ref TaskSG, IpProtocol: tcp, FromPort: 5432, ToPort: 5432, DestinationSecurityGroupId: !Ref DbSG}
+  WorkflowDB:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: postgres
+      DBName: seir_workflows
+      MasterUsername: workflow_admin
+      ManageMasterUserPassword: true
+      DBInstanceClass: !Ref DatabaseInstanceClass
+      AllocatedStorage: 20
+      StorageType: gp3
+      StorageEncrypted: true
+      PubliclyAccessible: false
+      MultiAZ: false
+      BackupRetentionPeriod: 1
+      DeletionProtection: false
+      DBSubnetGroupName: !Ref DbSubnetGroup
+      VPCSecurityGroups: [!Ref DbSG]
+  AppSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: Gate C4 dedicated checkpoint role password
+      GenerateSecretString:
+        SecretStringTemplate: '{"username":"workflow_app"}'
+        GenerateStringKey: password
+        PasswordLength: 32
+        ExcludePunctuation: true
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 30
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - {Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: ReadC4AppPassword
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'secretsmanager:GetSecretValue'
+                Resource: !Ref AppSecret
+  ProvisionExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - {Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: ReadC4ProvisionSecrets
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'secretsmanager:GetSecretValue'
+                Resource: [!Ref AppSecret, !GetAtt WorkflowDB.MasterUserSecret.SecretArn]
+  TaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - {Effect: Allow, Principal: {Service: ecs-tasks.amazonaws.com}, Action: 'sts:AssumeRole'}
+  IncidentTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: seir-m3-project04-c4-incident
+      Cpu: '512'
+      Memory: '1024'
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      RuntimePlatform: {CpuArchitecture: X86_64, OperatingSystemFamily: LINUX}
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: incident
+          Image: !Ref ImageUri
+          Essential: true
+          ReadonlyRootFilesystem: true
+          Environment:
+            - {Name: CHECKPOINT_HOST, Value: !GetAtt WorkflowDB.Endpoint.Address}
+          Secrets:
+            - {Name: CHECKPOINT_PASSWORD, ValueFrom: !Sub '${AppSecret}:password::'}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: incident
+  ProvisionTask:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: seir-m3-project04-c4-provision
+      Cpu: '512'
+      Memory: '1024'
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      RuntimePlatform: {CpuArchitecture: X86_64, OperatingSystemFamily: LINUX}
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      ExecutionRoleArn: !GetAtt ProvisionExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: incident
+          Image: !Ref ImageUri
+          Essential: true
+          ReadonlyRootFilesystem: true
+          Environment:
+            - {Name: CHECKPOINT_HOST, Value: !GetAtt WorkflowDB.Endpoint.Address}
+          Secrets:
+            - {Name: CHECKPOINT_PASSWORD, ValueFrom: !Sub '${AppSecret}:password::'}
+            - {Name: CHECKPOINT_MASTER_PASSWORD, ValueFrom: !Sub '${WorkflowDB.MasterUserSecret.SecretArn}:password::'}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: provision
+Outputs:
+  IncidentTask: {Value: !Ref IncidentTask}
+  ProvisionTask: {Value: !Ref ProvisionTask}
+  TaskSecurityGroup: {Value: !Ref TaskSG}
+  WorkflowDbId: {Value: !Ref WorkflowDB}
+  CheckpointHost: {Value: !GetAtt WorkflowDB.Endpoint.Address}
+  LogGroup: {Value: !Ref LogGroup}

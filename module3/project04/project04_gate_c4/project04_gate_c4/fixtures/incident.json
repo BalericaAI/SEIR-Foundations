@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "eb5e6a8c-e025-4515-90be-24130246a9e7",
+  "correlation_id": "14ce3e27-6f08-47e3-a915-a499cc4a3c4f",
+  "tenant_id": "seir-classroom",
+  "description": "An unauthorized synthetic account-history access was denied by the MCP gateway.",
+  "received_at": "2026-12-20T10:00:00Z",
+  "evidence": [
+    {
+      "evidence_id": "evt-001",
+      "source": "synthetic_fixture",
+      "event_type": "mcp_tool_denied",
+      "observed_at": "2026-12-20T09:59:59Z",
+      "summary": "OPA rejected unauthorized account access",
+      "severity": "HIGH",
+      "correlation_id": "14ce3e27-6f08-47e3-a915-a499cc4a3c4f",
+      "verified": false
+    }
+  ]
+}
