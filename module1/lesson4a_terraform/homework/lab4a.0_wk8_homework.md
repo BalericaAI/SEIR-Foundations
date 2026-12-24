@@ -290,7 +290,7 @@ Start the file with a section called **What Terraform did**. In **at least 5 sen
 
 Then add two short lists: **Mistakes I made** and **Commands I now know by heart**.
 
-> 🏛️ **Well-Architected check:** you just created infrastructure from **code**, not clicks. That's the AWS Well-Architected **Reliability** best practice [REL07-BP01 — Use automation when obtaining or scaling resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_adapt_to_changes_autoscale_adapt.html), whose desired outcome is managing infrastructure as code, kept in version control. Reading the plan **before** typing `yes` is the habit behind [REL08-BP05 — Deploy changes with automation](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_tracking_change_management_automated_changemgmt.html). See Topic 3 in the Deep dive.
+> 🏛️ **Well-Architected check:** you just created infrastructure from **code**, not clicks. That's the AWS Well-Architected **Reliability** best practice [REL07-BP01 — Use automation when obtaining or scaling resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel07-bp01.html), whose desired outcome is managing infrastructure as code, kept in version control. Reading the plan **before** typing `yes` is the habit behind [REL08-BP05 — Deploy changes with automation](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel08-bp05.html). See Topic 3 in the Deep dive.
 
 ---
 
@@ -348,9 +348,9 @@ The **Well-Architected Framework** is AWS's official set of best practices, orga
 
 | Read | Pillar | What it says | Where you did it this week |
 |------|--------|--------------|----------------------------|
-| [REL07-BP01 — Use automation when obtaining or scaling resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_adapt_to_changes_autoscale_adapt.html) | Reliability | Manage your infrastructure **as code**, kept in **version control** | Section 6 — your VPC came from `1-VPC.tf`, not clicks |
-| [REL08-BP05 — Deploy changes with automation](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_tracking_change_management_automated_changemgmt.html) | Reliability | Automate deployments so human error can't creep in; **manual changes** are an anti-pattern | Section 6 — `plan`, then `apply`, the same way every time |
-| [OPS05-BP01 — Use version control](https://docs.aws.amazon.com/wellarchitected/latest/framework/ops_dev_integ_version_control.html) | Operational excellence | Track every change, so you can always go back to a known good version | The `tf_demo` repo itself — every `.tf` file is in Git |
+| [REL07-BP01 — Use automation when obtaining or scaling resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel07-bp01.html) | Reliability | Manage your infrastructure **as code**, kept in **version control** | Section 6 — your VPC came from `1-VPC.tf`, not clicks |
+| [REL08-BP05 — Deploy changes with automation](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel08-bp05.html) | Reliability | Automate deployments so human error can't creep in; **manual changes** are an anti-pattern | Section 6 — `plan`, then `apply`, the same way every time |
+| [OPS03-BP01 — Adopt a configuration, build, and release pipeline](https://docs.aws.amazon.com/wellarchitected/latest/framework/ops03-bp01.html) | Operational excellence | Track every change, so you can always go back to a known good version | The `tf_demo` repo itself — every `.tf` file is in Git |
 
 **Think about:** REL08-BP05 lists "manual changes" as an anti-pattern. If you changed the `app1` VPC's tags by **clicking** in the console, what would `terraform plan` say next time?
 
