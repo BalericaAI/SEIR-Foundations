@@ -459,7 +459,7 @@ Start the file with a section called **What Terraform did**. In **at least 5 sen
 
 Then add two short lists: **Mistakes I made** and **Commands I now know by heart**.
 
-> 🏛️ **Well-Architected check:** you just created infrastructure from **code**, not clicks. That's the AWS Well-Architected **Reliability** best practice [REL07-BP01 — Use automation when obtaining or scaling resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_adapt_to_changes_autoscale_adapt.html), whose desired outcome is managing infrastructure as code, kept in version control. Reading the plan **before** typing `yes` is the habit behind [REL08-BP05 — Deploy changes with automation](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_tracking_change_management_automated_changemgmt.html). See Topic 4 in the Deep dive.
+> 🏛️ **Well-Architected check:** you just created infrastructure from **code**, not clicks. That's the AWS Well-Architected **Reliability** best practice [REL07-BP01 — Use automation when obtaining or scaling resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel07-bp01.html), whose desired outcome is managing infrastructure as code, kept in version control. Reading the plan **before** typing `yes` is the habit behind [REL08-BP05 — Deploy changes with automation](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel08-bp05.html). See Topic 4 in the Deep dive.
 
 ---
 
@@ -600,7 +600,7 @@ The NAT gateway takes a few minutes to create. That's normal.
 | `tf_network_apply.jpg` | `whoami && date`, **`Apply complete! Resources: 17 added`** (or 10), the **18** resources in `terraform state list`, and `terraform output` with the VPC, subnet, and IGW IDs. Your computer's clock must be visible |
 | `tf_network_console.jpg` | The AWS console in **`eu-west-1`** → **VPC → Your VPCs → `app1` → Resource map**, showing **6 subnets**, the **public** and **private** route tables, the **Internet Gateway**, and the **NAT gateway**. Your computer's clock must be visible |
 
-> 🏛️ **Well-Architected check:** public subnets route to the **IGW**; private subnets reach out only through the **NAT**. That's [SEC05-BP01 — Create network layers](https://docs.aws.amazon.com/wellarchitected/latest/framework/sec_network_protection_create_layers.html). But there's only **one** NAT gateway, in `eu-west-1a`. Under [REL10-BP01 — Deploy the workload to multiple locations](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_fault_isolation_multiaz_region_system.html), what happens to the private subnets in `1b` and `1c` if `1a` goes down? (Answer it in your notes.)
+> 🏛️ **Well-Architected check:** public subnets route to the **IGW**; private subnets reach out only through the **NAT**. That's [SEC05-BP01 — Create network layers](https://docs.aws.amazon.com/wellarchitected/latest/framework/sec05-bp01.html). But there's only **one** NAT gateway, in `eu-west-1a`. Under [REL10-BP01 — Deploy the workload to multiple locations](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel10-bp01.html), what happens to the private subnets in `1b` and `1c` if `1a` goes down? (Answer it in your notes.)
 
 ### 8.5 Destroy the class network — with a reviewed plan
 
@@ -755,7 +755,7 @@ In `lesson4a_notes.md`, add a section called **My own VPC (BAM_8.1)**, and recor
 | No `Destroy complete! Resources: 1 destroyed.` | That screenshot does not count — the VPC must be gone |
 | `bam8_mine` is inside the `class5` folder | Partial credit at most — it must be a separate folder |
 
-> 🏛️ **Well-Architected check:** building and destroying the same VPC from code, on demand, is what [REL07-BP01 — Use automation when obtaining or scaling resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_adapt_to_changes_autoscale_adapt.html) is about: infrastructure you can recreate exactly, any time. See Topic 4 in the Deep dive.
+> 🏛️ **Well-Architected check:** building and destroying the same VPC from code, on demand, is what [REL07-BP01 — Use automation when obtaining or scaling resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel07-bp01.html) is about: infrastructure you can recreate exactly, any time. See Topic 4 in the Deep dive.
 
 ---
 
@@ -1065,9 +1065,9 @@ The **Well-Architected Framework** is AWS's official set of best practices, orga
 
 | Read | Pillar | What it says | Where you did it this week |
 |------|--------|--------------|----------------------------|
-| [REL07-BP01 — Use automation when obtaining or scaling resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_adapt_to_changes_autoscale_adapt.html) | Reliability | Manage your infrastructure **as code**, kept in **version control** | Sections 7 and 8 — your whole network came from `.tf` files, not clicks |
-| [REL08-BP05 — Deploy changes with automation](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_tracking_change_management_automated_changemgmt.html) | Reliability | Automate deployments so human error can't creep in; **manual changes** are an anti-pattern | Section 8 — `plan -out`, `show`, then `apply` the saved plan, every time |
-| [OPS05-BP01 — Use version control](https://docs.aws.amazon.com/wellarchitected/latest/framework/ops_dev_integ_version_control.html) | Operational excellence | Track every change, so you can always go back to a known good version | The `tf_demo` repo itself — every `.tf` file is in Git |
+| [REL07-BP01 — Use automation when obtaining or scaling resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel07-bp01.html) | Reliability | Manage your infrastructure **as code**, kept in **version control** | Sections 7 and 8 — your whole network came from `.tf` files, not clicks |
+| [REL08-BP05 — Deploy changes with automation](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel08-bp05.html) | Reliability | Automate deployments so human error can't creep in; **manual changes** are an anti-pattern | Section 8 — `plan -out`, `show`, then `apply` the saved plan, every time |
+| [OPS03-BP01 — Adopt a configuration, build, and release pipeline](https://docs.aws.amazon.com/wellarchitected/latest/framework/ops03-bp01.html) | Operational excellence | Track every change, so you can always go back to a known good version | The `tf_demo` repo itself — every `.tf` file is in Git |
 
 **Think about:** REL08-BP05 lists "manual changes" as an anti-pattern. If you changed the `app1` VPC's tags by **clicking** in the console, what would `terraform plan` say next time?
 

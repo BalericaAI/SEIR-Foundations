@@ -178,7 +178,7 @@ WHY I DESIGNED IT THIS WAY
 
 `A`, `B`, and `C` are the three AZs you listed at the top, in that order.
 
-> 🏛️ **Well-Architected check:** AWS's own best practice for this step is [REL02-BP03 — Ensure IP subnet allocation accounts for expansion and availability](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_planning_network_topology_ip_subnet_allocation.html): use an RFC 1918 range, leave room for subnets in multiple AZs, and keep unused space for growth. Your **"Why I designed it this way"** section is a good place to say how your design does that.
+> 🏛️ **Well-Architected check:** AWS's own best practice for this step is [FND07-BP01 — Define your network and connectivity strategy and centralized resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/fnd07-bp01.html): use an RFC 1918 range, leave room for subnets in multiple AZs, and keep unused space for growth. Your **"Why I designed it this way"** section is a good place to say how your design does that.
 
 ### 4.3 Validity rules
 
@@ -279,7 +279,7 @@ Start the file with a section called **How I put each EC2 in a different public 
 
 > 🔒 Never show your private key (`.pem`) or its contents in a screenshot, README, or commit.
 
-> 🏛️ **Well-Architected check:** you just put the same server in **three Availability Zones**. That's the AWS Well-Architected **Reliability** best practice [REL10-BP01 — Deploy the workload to multiple locations](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_fault_isolation_multiaz_region_system.html). And opening only port 80 from **your** IP, in **public** subnets only, is the **Security** practice [SEC05-BP01 — Create network layers](https://docs.aws.amazon.com/wellarchitected/latest/framework/sec_network_protection_create_layers.html). See Topic 5 in the Deep dive.
+> 🏛️ **Well-Architected check:** you just put the same server in **three Availability Zones**. That's the AWS Well-Architected **Reliability** best practice [REL10-BP01 — Deploy the workload to multiple locations](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel10-bp01.html). And opening only port 80 from **your** IP, in **public** subnets only, is the **Security** practice [SEC05-BP01 — Create network layers](https://docs.aws.amazon.com/wellarchitected/latest/framework/sec05-bp01.html). See Topic 5 in the Deep dive.
 
 ---
 
@@ -479,9 +479,9 @@ The **Well-Architected Framework** is AWS's official set of best practices, orga
 | Read | Pillar | What it says | Where you did it this week |
 |------|--------|--------------|----------------------------|
 | [Well-Architected overview](https://aws.amazon.com/architecture/well-architected/) and [the six pillars](https://docs.aws.amazon.com/wellarchitected/latest/framework/definitions.html) | All | What the framework is and what each pillar covers | — |
-| [REL02-BP03 — IP subnet allocation for expansion and availability](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_planning_network_topology_ip_subnet_allocation.html) | Reliability | Use RFC 1918 ranges, plan subnets across AZs, and leave room to grow | Section 4 (your design) |
-| [REL10-BP01 — Deploy the workload to multiple locations](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel_fault_isolation_multiaz_region_system.html) | Reliability | Spread workloads across Availability Zones; running in only one AZ is an anti-pattern | Section 5 (one EC2 per AZ) |
-| [SEC05 — Protecting networks](https://docs.aws.amazon.com/wellarchitected/latest/framework/sec05.html) and [SEC05-BP01 — Create network layers](https://docs.aws.amazon.com/wellarchitected/latest/framework/sec_network_protection_create_layers.html) | Security | Keep internet-facing parts apart from internal-only parts; putting everything in one subnet is an anti-pattern | Public vs. private tiers; port 80 open to your IP only |
+| [FND07-BP01 — Define your network and connectivity strategy and centralized resources](https://docs.aws.amazon.com/wellarchitected/latest/framework/fnd07-bp01.html) | Cloud Foundations (the setup that comes before the pillars) | Use RFC 1918 ranges, plan subnets across AZs, and leave room to grow | Section 4 (your design) |
+| [REL10-BP01 — Deploy the workload to multiple locations](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel10-bp01.html) | Reliability | Spread workloads across Availability Zones; running in only one AZ is an anti-pattern | Section 5 (one EC2 per AZ) |
+| [SEC05 — Protecting networks](https://docs.aws.amazon.com/wellarchitected/latest/framework/sec05.html) and [SEC05-BP01 — Create network layers](https://docs.aws.amazon.com/wellarchitected/latest/framework/sec05-bp01.html) | Security | Keep internet-facing parts apart from internal-only parts; putting everything in one subnet is an anti-pattern | Public vs. private tiers; port 80 open to your IP only |
 
 **Think about:** your design puts web servers in public subnets and keeps two private tiers. Which part of SEC05-BP01 does that follow? And what would REL10-BP01 say about a design with all nine subnets in **one** AZ?
 

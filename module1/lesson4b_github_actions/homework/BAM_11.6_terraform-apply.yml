@@ -1,0 +1,148 @@
+# terraform-apply.yml for BAM_11.6: the class pipeline plus a Slack gate.
+#
+#   plan  ->  gate (waits for yes in Slack)  ->  apply  ->  history (always posts)
+#
+# Save it as .github/workflows/terraform-apply.yml in your BAM_11.6 repo.
+# Secrets:   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, SLACK_BOT_TOKEN
+# Variables: SLACK_CHANNEL_ID, SLACK_APPROVER_IDS
+
+name: Terraform Apply with Slack Gate
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# SECURITY: the GitHub token can read this repo and nothing else.
+permissions:
+  contents: read
+
+# One pipeline at a time. A second push waits instead of fighting over state.
+concurrency:
+  group: terraform-state
+  cancel-in-progress: false
+
+env:
+  SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+  SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+  SLACK_APPROVER_IDS: ${{ vars.SLACK_APPROVER_IDS }}
+
+jobs:
+  plan:
+    name: Terraform Plan
+    runs-on: ubuntu-24.04
+    outputs:
+      # Hands the one-line summary to the gate job, which runs on another runner.
+      summary: ${{ steps.summary.outputs.summary }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Posted first, so even a pipeline that fails early is in the history.
+      - name: Post Trigger to Slack
+        run: python3 scripts/slack_gate.py notify --message "Pipeline triggered"
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: latest
+          terraform_wrapper: false # we read Terraform's output below, so keep it plain
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        run: terraform plan -input=false -no-color -out=tfplan
+
+      - name: Save Plan Summary
+        id: summary
+        run: |
+          LINE=$(terraform show -no-color tfplan | grep -E '^(Plan:|No changes)' || true)
+          echo "summary=${LINE:-no summary found}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Plan
+        uses: actions/upload-artifact@v7
+        with:
+          name: terraform-plan
+          path: tfplan
+          retention-days: 1
+
+  gate:
+    name: Slack Approval for Apply
+    runs-on: ubuntu-24.04
+    needs: plan
+    timeout-minutes: 60 # COST: a waiting runner still uses your Actions minutes
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # SECURITY: this job has no AWS credentials. Waiting for a human needs none.
+      - name: Wait for yes, no, or investigate
+        env:
+          PLAN_SUMMARY: ${{ needs.plan.outputs.summary }}
+        run: python3 scripts/slack_gate.py gate --action apply --summary "$PLAN_SUMMARY"
+
+  apply:
+    name: Terraform Apply
+    runs-on: ubuntu-24.04
+    needs: gate # no yes in Slack, no apply
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: latest
+
+      - name: Download Plan
+        uses: actions/download-artifact@v7
+        with:
+          name: terraform-plan
+          path: .
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      # The exact plan that was approved, not a new one.
+      - name: Terraform Apply
+        run: terraform apply -input=false -no-color tfplan
+
+  history:
+    name: Post Result to Slack
+    runs-on: ubuntu-24.04
+    needs: [plan, gate, apply]
+    if: ${{ always() }} # post the result even when a job failed or was skipped
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Post Result
+        env:
+          RESULT: "plan: ${{ needs.plan.result }} | gate: ${{ needs.gate.result }} | apply: ${{ needs.apply.result }}"
+        run: python3 scripts/slack_gate.py notify --message "Pipeline finished. $RESULT"
