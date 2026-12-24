@@ -1,0 +1,89 @@
+# terraform-destroy.yml for BAM_11.6: destroy needs a typed word AND a yes in Slack.
+#
+#   confirm (typed DESTROY)  ->  gate (yes in Slack)  ->  destroy  ->  history
+#
+# Save it as .github/workflows/terraform-destroy.yml in your BAM_11.6 repo.
+
+name: Terraform Destroy with Slack Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type DESTROY to confirm infrastructure teardown'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-state # same group as apply, so the two can never overlap
+  cancel-in-progress: false
+
+env:
+  SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+  SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+  SLACK_APPROVER_IDS: ${{ vars.SLACK_APPROVER_IDS }}
+
+jobs:
+  gate:
+    name: Slack Approval for Destroy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      # The same typed check as the lesson, before anyone in Slack is asked.
+      - name: Verify Confirmation
+        if: ${{ inputs.confirm != 'DESTROY' }}
+        run: |
+          echo "Confirmation failed. You must type DESTROY to proceed."
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Wait for yes, no, or investigate
+        run: python3 scripts/slack_gate.py gate --action destroy --summary "Destroys EVERYTHING in this repo's state"
+
+  destroy:
+    name: Terraform Destroy
+    runs-on: ubuntu-24.04
+    needs: gate
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: latest
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Destroy
+        run: terraform destroy -input=false -no-color -auto-approve
+
+  history:
+    name: Post Result to Slack
+    runs-on: ubuntu-24.04
+    needs: [gate, destroy]
+    if: ${{ always() }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Post Result
+        env:
+          RESULT: "gate: ${{ needs.gate.result }} | destroy: ${{ needs.destroy.result }}"
+        run: python3 scripts/slack_gate.py notify --message "Destroy pipeline finished. $RESULT"
